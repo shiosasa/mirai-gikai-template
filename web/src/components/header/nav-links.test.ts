@@ -45,4 +45,12 @@ describe("buildHeaderNavLinks", () => {
       { href: "/committees", label: "本会議・委員会" },
     ]);
   });
+
+  it("uses 定例会・臨時会 label when plenaryOnly is true", () => {
+    const links = buildHeaderNavLinks({ plenaryOnly: true }, "市長");
+    expect(links).toContainEqual({
+      href: "/committees",
+      label: "定例会・臨時会",
+    });
+  });
 });

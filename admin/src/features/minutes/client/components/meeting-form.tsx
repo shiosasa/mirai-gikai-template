@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  PLENARY_ONLY_MEETING_TYPES,
+  STANDARD_MEETING_TYPES,
+} from "@mirai-gikai/shared/meetings/meeting-type";
 import type { Database } from "@mirai-gikai/supabase";
 import { useRouter } from "next/navigation";
 import {
@@ -12,8 +16,24 @@ import { saveMeeting } from "../../server/actions/save-minutes";
 
 type Meeting = Database["public"]["Tables"]["meetings"]["Row"];
 
-export function MeetingForm({ meeting }: { meeting?: Meeting }) {
+export function MeetingForm({
+  meeting,
+  plenaryOnly = false,
+}: {
+  meeting?: Meeting;
+  plenaryOnly?: boolean;
+}) {
   const router = useRouter();
+  const baseTypes: string[] = plenaryOnly
+    ? [...PLENARY_ONLY_MEETING_TYPES]
+    : [...STANDARD_MEETING_TYPES];
+  const options =
+    meeting?.meeting_type && !baseTypes.includes(meeting.meeting_type)
+      ? [...baseTypes, meeting.meeting_type]
+      : baseTypes;
+  const defaultType =
+    meeting?.meeting_type ?? (plenaryOnly ? "定例会" : "本会議");
+
   return (
     <SaveForm
       confirmMessage="会議の基本情報を保存します。公開サイトにも反映されます。よろしいですか？"
@@ -44,11 +64,8 @@ export function MeetingForm({ meeting }: { meeting?: Meeting }) {
       <SelectField
         name="meeting_type"
         label="区分"
-        value={meeting?.meeting_type ?? "本会議"}
-        options={[
-          { value: "本会議", label: "本会議" },
-          { value: "委員会", label: "委員会" },
-        ]}
+        value={defaultType}
+        options={options.map((type) => ({ value: type, label: type }))}
       />
     </SaveForm>
   );

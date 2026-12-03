@@ -1,4 +1,5 @@
 import "server-only";
+import { isPlenaryMeetingType } from "@mirai-gikai/shared/meetings/meeting-type";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { siteConfig } from "@/config/site.config";
@@ -69,7 +70,7 @@ export async function ProposalDetail({ id }: { id: string }) {
   const parsed = numericId.safeParse(id);
   if (!parsed.success) notFound();
   const meeting = await getMeeting(parsed.data);
-  if (!meeting || meeting.meeting_type !== "本会議") notFound();
+  if (!meeting || !isPlenaryMeetingType(meeting.meeting_type ?? "")) notFound();
   return (
     <div className="space-y-6">
       <Link className="text-sm underline" href="/mayor-proposals">

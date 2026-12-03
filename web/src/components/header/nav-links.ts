@@ -10,6 +10,7 @@ export interface HeaderNavVisibility {
   showTopics?: boolean;
   showCommittees?: boolean;
   showPoliticians?: boolean;
+  plenaryOnly?: boolean;
 }
 
 const DEFAULT_VISIBILITY: Required<HeaderNavVisibility> = {
@@ -17,6 +18,7 @@ const DEFAULT_VISIBILITY: Required<HeaderNavVisibility> = {
   showTopics: true,
   showCommittees: true,
   showPoliticians: true,
+  plenaryOnly: false,
 };
 
 /**
@@ -37,7 +39,10 @@ export function buildHeaderNavLinks(
     links.push({ href: "/topics", label: "トピックス" });
   }
   if (resolved.showCommittees) {
-    links.push({ href: "/committees", label: "本会議・委員会" });
+    links.push({
+      href: "/committees",
+      label: resolved.plenaryOnly ? "定例会・臨時会" : "本会議・委員会",
+    });
   }
   if (resolved.showPoliticians) {
     links.push({ href: "/politicians", label: `${mayorLabel}・議員紹介` });

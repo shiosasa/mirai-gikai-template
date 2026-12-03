@@ -55,6 +55,10 @@
       "types": "./src/ai/models.ts",
       "default": "./src/ai/models.ts"
     },
+    "./meetings/meeting-type": {
+      "types": "./src/meetings/meeting-type.ts",
+      "default": "./src/meetings/meeting-type.ts"
+    },
     "./meetings/session-path": {
       "types": "./src/meetings/session-path.ts",
       "default": "./src/meetings/session-path.ts"

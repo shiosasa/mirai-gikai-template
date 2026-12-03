@@ -1,4 +1,7 @@
-import { homepageDefaults } from "@mirai-gikai/shared/homepage/content";
+import {
+  homepageDefaults,
+  isPlenaryOnlyMinutes,
+} from "@mirai-gikai/shared/homepage/content";
 import { getDifficultyLevel } from "@/features/bill-difficulty/server/loaders/get-difficulty-level";
 import { getPublishedArticles } from "@/features/bills/server/loaders/get-articles";
 import { hasPublishedMeetings } from "@/features/committee-minutes/server/loaders/has-published-meetings";
@@ -22,6 +25,7 @@ export async function Header() {
     showTopics: articles.length > 0,
     showCommittees:
       hasMeetings || content.committeesUrl !== homepageDefaults.committeesUrl,
+    plenaryOnly: isPlenaryOnlyMinutes(content),
   });
 
   return <HeaderClient difficultyLevel={difficultyLevel} navLinks={navLinks} />;

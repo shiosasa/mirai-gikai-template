@@ -231,6 +231,12 @@ export function createHomepageFields(municipality: HomepageMunicipality) {
       kind: "link",
       value: "/committees",
     },
+    plenaryOnlyMinutes: {
+      section: "案内バナー",
+      label: "議事録を「本会議のみ（定例会・臨時会）」として表示する",
+      kind: "toggle",
+      value: "false",
+    },
     politiciansTitle: {
       section: "案内バナー",
       label: `${siteConfig.mayorLabel}・議員紹介の見出し`,
@@ -640,14 +646,34 @@ export function isTreeVisible(
   return content.treeVisible !== "false";
 }
 
+/** 議事録を「本会議のみ（定例会・臨時会）」として扱うか。既定は false */
+export function isPlenaryOnlyMinutes(
+  content: Pick<HomepageContent, "plenaryOnlyMinutes">
+): boolean {
+  return content.plenaryOnlyMinutes === "true";
+}
+
 export function homepageGuide(
   content: HomepageContent,
   kind: "bills" | "questions" | "topics" | "committees" | "politicians" | "budget",
   sessionSlug?: string
 ) {
+  const plenaryOnly = isPlenaryOnlyMinutes(content);
+  const title =
+    kind === "committees" &&
+    plenaryOnly &&
+    content.committeesTitle === homepageDefaults.committeesTitle
+      ? "定例会・臨時会"
+      : content[`${kind}Title`];
+  const description =
+    kind === "committees" &&
+    plenaryOnly &&
+    content.committeesDescription === homepageDefaults.committeesDescription
+      ? "定例会・臨時会でどんな議論があったかを分かりやすくまとめています"
+      : content[`${kind}Description`];
   return {
-    title: content[`${kind}Title`],
-    description: content[`${kind}Description`],
+    title,
+    description,
     url:
       kind === "questions"
         ? content.questionsUrl ||

@@ -1,3 +1,4 @@
+import { ALL_MEETING_TYPES } from "@mirai-gikai/shared/meetings/meeting-type";
 import { z } from "zod";
 
 export const recordId = z.uuid("IDが不正です");
@@ -53,7 +54,7 @@ export const meetingInput = z.object({
   title: titleInput,
   date: dateInput,
   term: z.string().trim().min(1, "会期を入力してください").max(200),
-  meeting_type: z.enum(["本会議", "委員会"]),
+  meeting_type: z.enum(ALL_MEETING_TYPES),
 });
 
 export const attendeesInput = z.looseObject({

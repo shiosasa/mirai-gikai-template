@@ -32,6 +32,7 @@ describe("editable homepage rendering", () => {
           "citySectionVisible",
           "flowerVisible",
           "treeVisible",
+          "plenaryOnlyMinutes",
         ].includes(key)
       ) {
         continue;

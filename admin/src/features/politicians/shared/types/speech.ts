@@ -1,3 +1,4 @@
+import type { MeetingType } from "@mirai-gikai/shared/meetings/meeting-type";
 import type { Database } from "@mirai-gikai/supabase";
 
 export type SpeechRecord =
@@ -8,7 +9,7 @@ export type SpeechPolitician = { id: string; name: string };
 export type SpeechSession = {
   id: number;
   meetingId: number;
-  meetingType: "本会議" | "委員会";
+  meetingType: MeetingType;
   meetingTitle: string;
   sessionTitle: string | null;
   date: string;

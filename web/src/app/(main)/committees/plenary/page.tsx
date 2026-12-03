@@ -1,22 +1,61 @@
-import { getAllMeetingsAndCommittees } from "@/features/committee-minutes/server/loaders/get-all-meetings";
-import { Container } from "@/components/layouts/container";
-import { PlenaryMeetingSection } from "@/features/committee-minutes/shared/components/plenary-meeting-section";
+import { isPlenaryOnlyMinutes } from "@mirai-gikai/shared/homepage/content";
 import Link from "next/link";
-import { siteConfig } from "@/config/site.config";
+import { Container } from "@/components/layouts/container";
+import { getAllMeetingsAndCommittees } from "@/features/committee-minutes/server/loaders/get-all-meetings";
+import { PlenaryMeetingSection } from "@/features/committee-minutes/shared/components/plenary-meeting-section";
+import { getHomepageContent } from "@/features/homepage/server/repositories/homepage-repository";
 
-export const metadata = {
-  title: `本会議`,
-};
+type PlenarySearchParams = { type?: string };
 
-export default async function PlenaryPage() {
-  const { plenaryMeetings } = await getAllMeetingsAndCommittees();
+function resolvePlenaryTitle(plenaryOnly: boolean, type?: string): string {
+  if (type === "定例会" || type === "臨時会") return type;
+  return plenaryOnly ? "定例会・臨時会" : "本会議";
+}
 
-  if (plenaryMeetings.length === 0) {
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams?: Promise<PlenarySearchParams>;
+}) {
+  const [content, params] = await Promise.all([
+    getHomepageContent(),
+    searchParams ?? Promise.resolve({} as PlenarySearchParams),
+  ]);
+  return {
+    title: resolvePlenaryTitle(isPlenaryOnlyMinutes(content), params.type),
+  };
+}
+
+export default async function PlenaryPage({
+  searchParams,
+}: {
+  searchParams?: Promise<PlenarySearchParams>;
+}) {
+  const [{ plenaryMeetings }, content, params] = await Promise.all([
+    getAllMeetingsAndCommittees(),
+    getHomepageContent(),
+    searchParams ?? Promise.resolve({} as PlenarySearchParams),
+  ]);
+  const plenaryOnly = isPlenaryOnlyMinutes(content);
+  const selectedType =
+    params.type === "定例会" || params.type === "臨時会" ? params.type : null;
+  const filteredMeetings = selectedType
+    ? plenaryMeetings.filter((meeting) => {
+        if (meeting.meetingType === selectedType) return true;
+        if (meeting.meetingType !== "本会議") return false;
+        return selectedType === "臨時会"
+          ? meeting.title.includes("臨時")
+          : !meeting.title.includes("臨時");
+      })
+    : plenaryMeetings;
+  const heading = resolvePlenaryTitle(plenaryOnly, selectedType ?? undefined);
+
+  if (filteredMeetings.length === 0) {
     return (
       <Container className="py-8">
         <div className="text-center">
           <p className="text-sm text-mirai-text-muted">
-            本会議の記録は準備中です。
+            {heading}の記録は準備中です。
           </p>
         </div>
       </Container>
@@ -32,11 +71,11 @@ export default async function PlenaryPage() {
         >
           ← 戻る
         </Link>
-        <h1 className="text-2xl font-bold text-mirai-text">本会議</h1>
+        <h1 className="text-2xl font-bold text-mirai-text">{heading}</h1>
       </div>
 
       <div className="space-y-8">
-        {plenaryMeetings.map((meeting) => (
+        {filteredMeetings.map((meeting) => (
           <PlenaryMeetingSection key={meeting.id} meeting={meeting} />
         ))}
       </div>

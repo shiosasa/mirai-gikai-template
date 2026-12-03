@@ -1,6 +1,8 @@
 import {
   type HomepageContent,
   homepageDefaults,
+  isFlowerVisible,
+  isTreeVisible,
 } from "@mirai-gikai/shared/homepage/content";
 import {
   ExternalLink,
@@ -19,6 +21,9 @@ export function CityIntroduction({
 }: {
   content?: HomepageContent;
 }) {
+  const showFlower = isFlowerVisible(content);
+  const showTree = isTreeVisible(content);
+
   return (
     <section
       aria-labelledby="city-heading"
@@ -40,55 +45,71 @@ export function CityIntroduction({
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-3 rounded-xl bg-white p-5">
-          <h3 className="flex items-center gap-2 text-lg font-bold text-mirai-text">
-            <Image
-              src={content.flowerImage}
-              unoptimized={content.flowerImage.startsWith("https:")}
-              alt=""
-              width={44}
-              height={40}
-              className="h-10 w-11 shrink-0"
-            />
-            {content.flowerTitle}
-          </h3>
-          <p className="whitespace-pre-wrap text-sm leading-relaxed text-mirai-text-secondary">
-            {content.flowerDescription}
-          </p>
-          {content.flowerUrl && (
-            <Link
-              href={content.flowerUrl}
-              className="inline-flex items-center gap-1 text-sm font-semibold text-primary-accent underline underline-offset-4"
-            >
-              {content.flowerLinkLabel}
-              <ExternalLink aria-hidden="true" className="size-4 shrink-0" />
-            </Link>
+      {(showFlower || showTree) && (
+        <div
+          className={
+            showFlower && showTree ? "grid gap-4 sm:grid-cols-2" : "grid gap-4"
+          }
+        >
+          {showFlower && (
+            <div className="space-y-3 rounded-xl bg-white p-5">
+              <h3 className="flex items-center gap-2 text-lg font-bold text-mirai-text">
+                <Image
+                  src={content.flowerImage}
+                  unoptimized={content.flowerImage.startsWith("https:")}
+                  alt=""
+                  width={44}
+                  height={40}
+                  className="h-10 w-11 shrink-0"
+                />
+                {content.flowerTitle}
+              </h3>
+              <p className="whitespace-pre-wrap text-sm leading-relaxed text-mirai-text-secondary">
+                {content.flowerDescription}
+              </p>
+              {content.flowerUrl && (
+                <Link
+                  href={content.flowerUrl}
+                  className="inline-flex items-center gap-1 text-sm font-semibold text-primary-accent underline underline-offset-4"
+                >
+                  {content.flowerLinkLabel}
+                  <ExternalLink
+                    aria-hidden="true"
+                    className="size-4 shrink-0"
+                  />
+                </Link>
+              )}
+            </div>
           )}
-        </div>
 
-        <div className="space-y-3 rounded-xl bg-white p-5">
-          <h3 className="flex items-center gap-2 text-lg font-bold text-mirai-text">
-            <TreePine
-              aria-hidden="true"
-              className="size-6 shrink-0 text-primary-accent"
-            />
-            {content.treeTitle}
-          </h3>
-          <p className="whitespace-pre-wrap text-sm leading-relaxed text-mirai-text-secondary">
-            {content.treeDescription}
-          </p>
-          {content.treeUrl && (
-            <Link
-              href={content.treeUrl}
-              className="inline-flex items-center gap-1 text-sm font-semibold text-primary-accent underline underline-offset-4"
-            >
-              {content.treeLinkLabel}
-              <ExternalLink aria-hidden="true" className="size-4 shrink-0" />
-            </Link>
+          {showTree && (
+            <div className="space-y-3 rounded-xl bg-white p-5">
+              <h3 className="flex items-center gap-2 text-lg font-bold text-mirai-text">
+                <TreePine
+                  aria-hidden="true"
+                  className="size-6 shrink-0 text-primary-accent"
+                />
+                {content.treeTitle}
+              </h3>
+              <p className="whitespace-pre-wrap text-sm leading-relaxed text-mirai-text-secondary">
+                {content.treeDescription}
+              </p>
+              {content.treeUrl && (
+                <Link
+                  href={content.treeUrl}
+                  className="inline-flex items-center gap-1 text-sm font-semibold text-primary-accent underline underline-offset-4"
+                >
+                  {content.treeLinkLabel}
+                  <ExternalLink
+                    aria-hidden="true"
+                    className="size-4 shrink-0"
+                  />
+                </Link>
+              )}
+            </div>
           )}
         </div>
-      </div>
+      )}
 
       <div className="relative isolate overflow-hidden space-y-4 rounded-xl p-5">
         <PhotoBackground variant="full" imageUrl={content.tourismImage} />

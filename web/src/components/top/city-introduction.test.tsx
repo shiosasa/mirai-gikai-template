@@ -74,4 +74,35 @@ describe("CityIntroduction", () => {
     );
     expect(html).not.toContain("<a ");
   });
+
+  it("hides flower or tree independently when toggled off", () => {
+    const withoutTree = renderToStaticMarkup(
+      <CityIntroduction content={{ ...content, treeVisible: "false" }} />
+    );
+    expect(withoutTree).toContain("flower-title-text");
+    expect(withoutTree).not.toContain("tree-title-text");
+    expect(withoutTree).toContain(
+      '<div class="grid gap-4"><div class="space-y-3 rounded-xl bg-white p-5">'
+    );
+
+    const withoutFlower = renderToStaticMarkup(
+      <CityIntroduction content={{ ...content, flowerVisible: "false" }} />
+    );
+    expect(withoutFlower).not.toContain("flower-title-text");
+    expect(withoutFlower).toContain("tree-title-text");
+    expect(withoutFlower).toContain(
+      '<div class="grid gap-4"><div class="space-y-3 rounded-xl bg-white p-5">'
+    );
+
+    const withoutBoth = renderToStaticMarkup(
+      <CityIntroduction
+        content={{ ...content, flowerVisible: "false", treeVisible: "false" }}
+      />
+    );
+    expect(withoutBoth).not.toContain("flower-title-text");
+    expect(withoutBoth).not.toContain("tree-title-text");
+    expect(withoutBoth).not.toContain("bg-white p-5");
+    expect(withoutBoth).toContain("city-title-text");
+    expect(withoutBoth).toContain("tourism-title-text");
+  });
 });

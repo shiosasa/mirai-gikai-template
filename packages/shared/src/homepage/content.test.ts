@@ -6,7 +6,10 @@ import {
   homepageDefaults,
   homepageGuide,
   homepageKeys,
+  homepageFields,
   isCitySectionVisible,
+  isFlowerVisible,
+  isTreeVisible,
   isHomepageUrl,
   parseHomepageContent,
   parseHomepageRevision,
@@ -15,7 +18,7 @@ import {
 describe("homepage content", () => {
   it("accepts every existing field and preserves the initial content", () => {
     expect(parseHomepageContent(homepageDefaults)).toEqual(homepageDefaults);
-    expect(homepageKeys).toHaveLength(66);
+    expect(homepageKeys).toHaveLength(68);
   });
   it("derives default texts from siteConfig without municipality literals", () => {
     expect(homepageDefaults.heroBadge).toContain(siteConfig.cityName);
@@ -125,6 +128,53 @@ describe("homepage content", () => {
     expect(isCitySectionVisible(parseHomepageContent(old))).toBe(true);
     expect(() =>
       parseHomepageContent({ ...homepageDefaults, citySectionVisible: "no" })
+    ).toThrow();
+  });
+  it("花と木は管理画面で別セクションになり、個別に表示・非表示を切り替えられる", () => {
+    expect(homepageFields.flowerTitle.section).not.toBe(
+      homepageFields.cityTitle.section
+    );
+    expect(homepageFields.treeTitle.section).not.toBe(
+      homepageFields.cityTitle.section
+    );
+    expect(homepageFields.flowerTitle.section).not.toBe(
+      homepageFields.treeTitle.section
+    );
+
+    expect(homepageDefaults.flowerVisible).toBe("true");
+    expect(homepageDefaults.treeVisible).toBe("true");
+    expect(isFlowerVisible(homepageDefaults)).toBe(true);
+    expect(isTreeVisible(homepageDefaults)).toBe(true);
+
+    const treeHidden = parseHomepageContent({
+      ...homepageDefaults,
+      treeVisible: "false",
+    });
+    expect(isFlowerVisible(treeHidden)).toBe(true);
+    expect(isTreeVisible(treeHidden)).toBe(false);
+
+    const flowerHidden = parseHomepageContent({
+      ...homepageDefaults,
+      flowerVisible: "false",
+    });
+    expect(isFlowerVisible(flowerHidden)).toBe(false);
+    expect(isTreeVisible(flowerHidden)).toBe(true);
+
+    // 空欄や古いデータ（項目なし）は「表示」のまま
+    expect(
+      parseHomepageContent({ ...homepageDefaults, flowerVisible: "", treeVisible: "" })
+        .treeVisible
+    ).toBe("true");
+    const { flowerVisible: _f, treeVisible: _t, ...old } = homepageDefaults;
+    const parsedOld = parseHomepageContent(old);
+    expect(isFlowerVisible(parsedOld)).toBe(true);
+    expect(isTreeVisible(parsedOld)).toBe(true);
+
+    expect(() =>
+      parseHomepageContent({ ...homepageDefaults, treeVisible: "no" })
+    ).toThrow();
+    expect(() =>
+      parseHomepageContent({ ...homepageDefaults, flowerVisible: "no" })
     ).toThrow();
   });
   it("アイコン・共有画像・運営者・議会URLの既定値があり、リンクは空欄にできる", () => {

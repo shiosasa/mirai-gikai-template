@@ -177,4 +177,20 @@ describe("homepage editor", () => {
       (screen.getByLabelText("メイン背景画像") as HTMLInputElement).value
     ).toBe(homepageDefaults.heroImage);
   });
+  it("renders flower and tree as separate sections with independent visibility toggles", async () => {
+    const { saves } = setup();
+    const treeToggle = screen.getByLabelText(/の木を表示する$/);
+    const flowerToggle = screen.getByLabelText(/の花を表示する$/);
+    const treeSection = treeToggle.closest("details");
+    const flowerSection = flowerToggle.closest("details");
+    expect(treeSection).not.toBeNull();
+    expect(flowerSection).not.toBeNull();
+    expect(treeSection).not.toBe(flowerSection);
+    fireEvent.click(treeToggle);
+    preview();
+    confirmAndSave();
+    await waitFor(() => expect(saves).toHaveLength(1));
+    expect(saves[0].content.flowerVisible).toBe("true");
+    expect(saves[0].content.treeVisible).toBe("false");
+  });
 });

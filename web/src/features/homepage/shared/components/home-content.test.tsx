@@ -5,11 +5,11 @@ import {
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { About } from "@/components/top/about";
-import { Hero } from "@/components/top/hero";
 import { CityIntroduction } from "@/components/top/city-introduction";
+import { Hero } from "@/components/top/hero";
+import { siteConfig } from "@/config/site.config";
 import { CurrentCouncilSession } from "@/features/council-sessions/client/components/current-council-session";
 import { HomeCouncilHeading, HomeGuideBanner } from "./home-guide-banner";
-import { siteConfig } from "@/config/site.config";
 
 describe("editable homepage rendering", () => {
   it("uses every editable field on its intended public surface", () => {
@@ -30,6 +30,8 @@ describe("editable homepage rendering", () => {
           "councilBillsUrl",
           // 表示/非表示のスイッチ（true/false）は文言ではないので対象外
           "citySectionVisible",
+          "flowerVisible",
+          "treeVisible",
         ].includes(key)
       ) {
         continue;

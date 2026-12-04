@@ -10,6 +10,10 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { siteConfig } from "@/config/site.config";
 import {
+  homepageImageAccept,
+  homepageImageLimit,
+} from "@/features/homepage/shared/utils/image-file";
+import {
   getMayorProfileFormValues,
   type MayorProfileContent,
   type MayorProfileInput,
@@ -42,6 +46,7 @@ const fields = [
 export function MayorProfileForm({
   initial,
   onSave,
+  onUpload,
 }: {
   initial: MayorProfileRecord;
   onSave: (input: MayorProfileInput) => Promise<{
@@ -49,21 +54,56 @@ export function MayorProfileForm({
     error?: string;
     warning?: string;
   }>;
+  onUpload?: (input: FormData) => Promise<{ url?: string; error?: string }>;
 }) {
   const [form, setForm] = useState(() => getMayorProfileFormValues(initial));
   const [saved, setSaved] = useState(initial);
   const [preview, setPreview] = useState<MayorProfileContent | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const busy = submitting || uploading;
   const policy = extractMayorPolicy(preview?.bio ?? null);
 
   function changeField(key: keyof typeof form, value: string) {
-    setForm({ ...form, [key]: value });
+    setForm((current) => ({ ...current, [key]: value }));
     setPreview(null);
     setConfirmed(false);
     setMessage("");
+  }
+
+  async function uploadPhoto(file: File) {
+    if (!onUpload) return;
+    setError("");
+    setMessage("");
+    if (
+      file.size > homepageImageLimit ||
+      !homepageImageAccept.split(",").includes(file.type)
+    ) {
+      setError("5MB以下のPNG・JPEG・GIF・WebPを選んでください");
+      return;
+    }
+    setUploading(true);
+    try {
+      const input = new FormData();
+      input.set("image", file);
+      const result = await onUpload(input);
+      if (!result.url) {
+        setError(result.error ?? "顔写真をアップロードできませんでした");
+        return;
+      }
+      changeField("image_url", result.url);
+      setMessage(
+        "顔写真をアップロードしました。プレビュー後に保存してください。"
+      );
+    } catch (uploadError) {
+      console.error("Mayor photo upload failed:", uploadError);
+      setError("顔写真をアップロードできませんでした");
+    } finally {
+      setUploading(false);
+    }
   }
 
   function showPreview() {
@@ -132,7 +172,7 @@ export function MayorProfileForm({
     <form onSubmit={submit} className="space-y-5">
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
-      <fieldset disabled={submitting} className="space-y-5">
+      <fieldset disabled={busy} className="space-y-5">
         <div className="grid gap-4 md:grid-cols-2">
           {fields.map((field) => (
             <div className="space-y-2" key={field.key}>
@@ -143,17 +183,36 @@ export function MayorProfileForm({
                 min={field.type === "number" ? 1 : undefined}
                 step={field.type === "number" ? 1 : undefined}
                 required={field.key === "name"}
-                readOnly={
-                  field.key === "start_date" || field.key === "term_number"
-                }
                 value={form[field.key]}
                 onChange={(event) => changeField(field.key, event.target.value)}
               />
+              {field.key === "image_url" && onUpload && (
+                <div className="space-y-1">
+                  <Label
+                    htmlFor="mayor-image-file"
+                    className="text-xs text-muted-foreground"
+                  >
+                    顔写真ファイルをアップロード（PNG・JPEG・GIF・WebP /
+                    5MB以下）
+                  </Label>
+                  <Input
+                    id="mayor-image-file"
+                    aria-label="顔写真のファイル"
+                    type="file"
+                    accept={homepageImageAccept}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      if (file) void uploadPhoto(file);
+                    }}
+                  />
+                </div>
+              )}
             </div>
           ))}
         </div>
         <p className="text-sm text-muted-foreground">
-          就任日・期数は「交代と任期履歴」で管理します。新規の人物はプロフィール登録だけでは現職・歴代の一覧に掲載されません。
+          就任日・期数を直接入力できます。「交代と任期履歴」での任期管理も引き続き利用できます。新規の人物はプロフィール登録だけでは現職・歴代の一覧に掲載されません。
         </p>
         <div className="space-y-2">
           <Label htmlFor="mayor-bio">紹介文・経歴・基本方針</Label>
@@ -259,7 +318,7 @@ export function MayorProfileForm({
           <Button type="button" variant="outline" onClick={resetForm}>
             変更を取り消す
           </Button>
-          <Button type="submit" disabled={submitting || !preview || !confirmed}>
+          <Button type="submit" disabled={busy || !preview || !confirmed}>
             {submitting
               ? "保存中..."
               : saved.id

@@ -77,17 +77,25 @@ describe("MayorProfileForm", () => {
       target: { value: "後任の確認用人物" },
     });
     expect(screen.getByLabelText<HTMLInputElement>("就任日").readOnly).toBe(
-      true
+      false
     );
-    expect(screen.getByLabelText<HTMLInputElement>("期数").readOnly).toBe(true);
+    expect(screen.getByLabelText<HTMLInputElement>("期数").readOnly).toBe(
+      false
+    );
+    fireEvent.change(screen.getByLabelText("就任日"), {
+      target: { value: "2026-05-01" },
+    });
+    fireEvent.change(screen.getByLabelText("期数"), {
+      target: { value: "2" },
+    });
     confirmPreview();
     fireEvent.click(
       screen.getByRole("button", { name: "人物を登録（就任は別途）" })
     );
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0].id).toBeUndefined();
-    expect(calls[0].content.start_date).toBeNull();
-    expect(calls[0].content.term_number).toBeNull();
+    expect(calls[0].content.start_date).toBe("2026-05-01");
+    expect(calls[0].content.term_number).toBe(2);
     expect(screen.getByRole("status").textContent).toContain("就任を登録");
   });
   it("loads all fields and previews public pillars without saving", () => {
@@ -224,5 +232,28 @@ describe("MayorProfileForm", () => {
     expect(
       screen.queryByRole("region", { name: "保存前の市長プロフィール" })
     ).toBeNull();
+  });
+
+  it("uploads a portrait image file and populates image_url", async () => {
+    const uploads: FormData[] = [];
+    render(
+      <MayorProfileForm
+        initial={mayor}
+        onSave={async () => ({})}
+        onUpload={async (input) => {
+          uploads.push(input);
+          return { url: "https://example.com/uploaded-mayor.png" };
+        }}
+      />
+    );
+    const file = new File(["fake"], "mayor.png", { type: "image/png" });
+    fireEvent.change(screen.getByLabelText("顔写真のファイル"), {
+      target: { files: [file] },
+    });
+    await waitFor(() => expect(uploads).toHaveLength(1));
+    expect(screen.getByLabelText<HTMLInputElement>("顔写真URL").value).toBe(
+      "https://example.com/uploaded-mayor.png"
+    );
+    expect(screen.getByRole("status").textContent).toContain("アップロード");
   });
 });

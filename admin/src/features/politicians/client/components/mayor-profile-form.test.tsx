@@ -225,4 +225,32 @@ describe("MayorProfileForm", () => {
       screen.queryByRole("region", { name: "保存前の市長プロフィール" })
     ).toBeNull();
   });
+
+  it("shows restore button when non-current mayor is opened and restores on click", async () => {
+    const restored: number[] = [];
+    let refreshed = 0;
+    render(
+      <MayorProfileForm
+        initial={mayor}
+        isCurrent={false}
+        onSave={async () => ({})}
+        onRestore={async (id) => {
+          restored.push(id);
+          return { data: { id: String(id) } };
+        }}
+        onRefresh={() => {
+          refreshed += 1;
+        }}
+      />
+    );
+
+    expect(screen.getByText(/非現職/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "現職に戻す" }));
+    await waitFor(() => expect(restored).toEqual([mayor.id]));
+    expect(refreshed).toBe(1);
+    expect(screen.getByRole("status").textContent).toContain(
+      "現職に戻しました"
+    );
+    expect(screen.queryByRole("button", { name: "現職に戻す" })).toBeNull();
+  });
 });

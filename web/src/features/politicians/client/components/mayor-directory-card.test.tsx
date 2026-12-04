@@ -83,4 +83,26 @@ describe("MayorDirectoryCard", () => {
     expect(html).toContain("市長プロフィール");
     expect(html).not.toContain("まちづくりの5つの柱");
   });
+
+  it("adapts the pillar heading when the mayor has 3 or 6 pillars", () => {
+    const html3 = renderToStaticMarkup(
+      <MayorDirectoryCard
+        mayor={{
+          ...mayor,
+          bio: "「A」「B」「C」の3つをまちづくりの柱としています。",
+        }}
+      />
+    );
+    expect(html3).toContain("まちづくりの3つの柱");
+
+    const html6 = renderToStaticMarkup(
+      <MayorDirectoryCard
+        mayor={{
+          ...mayor,
+          bio: "「A」「B」「C」「D」「E」「F」の6つをまちづくりの柱としています。",
+        }}
+      />
+    );
+    expect(html6).toContain("まちづくりの6つの柱");
+  });
 });

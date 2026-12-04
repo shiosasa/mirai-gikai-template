@@ -22,7 +22,7 @@ const operations = [
     href: "/mayor-profile",
     label: `${siteConfig.mayorLabel}プロフィール`,
     support: `現職・歴代${siteConfig.mayorLabel}の編集と新しい人物の登録`,
-    details: `氏名、ふりがな、生年月日、写真URL、${siteConfig.mayorLabel}室の公式URL、紹介文・経歴・基本方針を編集します。就任日・期数は任期管理で登録します。一覧の5つの柱はプレビューを確認してください。`,
+    details: `氏名、ふりがな、生年月日、写真URL、${siteConfig.mayorLabel}室の公式URL、紹介文・経歴・基本方針を編集します。就任日・期数は任期管理で登録します。一覧の柱はプレビューを確認してください。`,
     note: "新規人物の登録だけでは一覧に掲載されません。就任を別途登録してください。既存人物の保存は公開に反映されます。別人への氏名の上書きは禁止です。提案理由と記者会見の本文・公開日・NEWは変更しません。",
   },
   {

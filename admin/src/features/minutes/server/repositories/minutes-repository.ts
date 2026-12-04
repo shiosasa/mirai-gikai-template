@@ -1,5 +1,5 @@
 import "server-only";
-import { PLENARY_ONLY_MEETING_TYPES } from "@mirai-gikai/shared/meetings/meeting-type";
+import { PLENARY_MEETING_TYPES } from "@mirai-gikai/shared/meetings/meeting-type";
 import { createAdminClient } from "@mirai-gikai/supabase";
 import { z } from "zod";
 import {
@@ -99,7 +99,7 @@ export async function listProposalMeetings(page: number) {
   const { data, error, count } = await createAdminClient()
     .from("meetings")
     .select("id, title, date, term, mayor_proposal_text", { count: "exact" })
-    .in("meeting_type", ["本会議", ...PLENARY_ONLY_MEETING_TYPES])
+    .in("meeting_type", [...PLENARY_MEETING_TYPES])
     .order("date", { ascending: false, nullsFirst: false })
     .order("id", { ascending: false })
     .range((page - 1) * pageSize, page * pageSize - 1);
@@ -116,7 +116,7 @@ export async function saveProposalRecord(
     .from("meetings")
     .update(input)
     .eq("id", id)
-    .in("meeting_type", ["本会議", ...PLENARY_ONLY_MEETING_TYPES])
+    .in("meeting_type", [...PLENARY_MEETING_TYPES])
     .select("id")
     .single();
   if (error)

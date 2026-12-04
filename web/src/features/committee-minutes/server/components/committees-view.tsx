@@ -5,6 +5,7 @@ import { PhotoBackground } from "@/components/layouts/photo-background";
 import { siteConfig } from "@/config/site.config";
 import { NewPostBadge } from "@/features/new-posts/client/components/new-post-provider";
 import { buildCommitteesIntro } from "../../shared/utils/build-committees-intro";
+import { buildPlenaryCards } from "../../shared/utils/build-plenary-cards";
 import type { MeetingArchive } from "../repositories/meeting-repository";
 
 type Props = {
@@ -13,13 +14,6 @@ type Props = {
   billPickupCount: number;
   plenaryOnly?: boolean;
 };
-
-function isExtraordinaryMeeting(meeting: MeetingArchive): boolean {
-  return (
-    meeting.meetingType === "臨時会" ||
-    (meeting.meetingType === "本会議" && meeting.title.includes("臨時"))
-  );
-}
 
 export function CommitteesView({
   plenaryMeetings,
@@ -51,10 +45,7 @@ export function CommitteesView({
   // 自治体によっては本会議だけ（または委員会だけ）の議事録しか入手できないため、説明文を合わせる
   const hasPlenary = plenaryMeetings.length > 0;
   const hasCommittees = visibleCommittees.length > 0;
-  const regularMeetings = plenaryMeetings.filter(
-    (meeting) => !isExtraordinaryMeeting(meeting)
-  );
-  const extraordinaryMeetings = plenaryMeetings.filter(isExtraordinaryMeeting);
+  const plenaryCards = plenaryOnly ? buildPlenaryCards(plenaryMeetings) : [];
   const introText = buildCommitteesIntro({
     councilName: siteConfig.councilName,
     hasPlenary,
@@ -110,90 +101,64 @@ export function CommitteesView({
             </div>
           </Link>
         )}
-        {/* 本会議への入り口（本会議のみモード時は定例会・臨時会に分けて表示） */}
-        {plenaryOnly ? (
-          <>
-            {regularMeetings.length > 0 && (
-              <Link href="/committees/plenary?type=定例会">
+        {/* 本会議への入り口（本会議のみモード時は各会議ごとのカードを表示） */}
+        {plenaryOnly
+          ? plenaryCards.map((card) => (
+              <Link key={card.id} href={card.href}>
                 <div className="flex items-center justify-between gap-2 rounded-2xl border border-mirai-border bg-white p-6 hover:border-primary/50 hover:shadow-md transition-all duration-200 h-full">
                   <div>
                     <div className="text-xs text-mirai-text-muted mb-2">
-                      <span className="text-xs text-white bg-red-500 rounded-full px-2 py-0.5 font-medium">
-                        定例会
+                      <span
+                        className={
+                          card.isExtraordinary
+                            ? "text-xs text-primary-accent bg-mirai-gradient-end rounded-full px-2 py-0.5 font-medium"
+                            : "text-xs text-white bg-red-500 rounded-full px-2 py-0.5 font-medium"
+                        }
+                      >
+                        {card.badgeLabel}
                       </span>
                     </div>
                     <div className="font-bold text-mirai-text text-lg">
                       <NewPostBadge
                         contentType="meeting_sessions"
-                        contentId={regularMeetings.flatMap((meeting) =>
-                          meeting.sessions.map((session) => session.id)
-                        )}
+                        contentId={card.sessionIds}
                       />
-                      定例会
+                      {card.title}
                     </div>
                     <div className="mt-1 text-xs text-mirai-text-muted">
-                      {regularMeetings.length}件の開催記録
+                      {card.sessionCount}件の開催記録
                     </div>
                   </div>
                   <ChevronRight className="w-5 h-5 shrink-0 text-primary-accent" />
                 </div>
               </Link>
-            )}
-            {extraordinaryMeetings.length > 0 && (
-              <Link href="/committees/plenary?type=臨時会">
+            ))
+          : plenaryMeetings.length > 0 && (
+              <Link href={`/committees/plenary`}>
                 <div className="flex items-center justify-between gap-2 rounded-2xl border border-mirai-border bg-white p-6 hover:border-primary/50 hover:shadow-md transition-all duration-200 h-full">
                   <div>
                     <div className="text-xs text-mirai-text-muted mb-2">
                       <span className="text-xs text-white bg-red-500 rounded-full px-2 py-0.5 font-medium">
-                        臨時会
+                        本会議
                       </span>
                     </div>
                     <div className="font-bold text-mirai-text text-lg">
                       <NewPostBadge
                         contentType="meeting_sessions"
-                        contentId={extraordinaryMeetings.flatMap((meeting) =>
+                        contentId={plenaryMeetings.flatMap((meeting) =>
                           meeting.sessions.map((session) => session.id)
                         )}
                       />
-                      臨時会
-                    </div>
-                    <div className="mt-1 text-xs text-mirai-text-muted">
-                      {extraordinaryMeetings.length}件の開催記録
-                    </div>
-                  </div>
-                  <ChevronRight className="w-5 h-5 shrink-0 text-primary-accent" />
-                </div>
-              </Link>
-            )}
-          </>
-        ) : (
-          plenaryMeetings.length > 0 && (
-            <Link href={`/committees/plenary`}>
-              <div className="flex items-center justify-between gap-2 rounded-2xl border border-mirai-border bg-white p-6 hover:border-primary/50 hover:shadow-md transition-all duration-200 h-full">
-                <div>
-                  <div className="text-xs text-mirai-text-muted mb-2">
-                    <span className="text-xs text-white bg-red-500 rounded-full px-2 py-0.5 font-medium">
                       本会議
-                    </span>
+                    </div>
+                    <div className="mt-1 text-xs text-mirai-text-muted">
+                      {plenaryMeetings.length}件の開催記録
+                    </div>
                   </div>
-                  <div className="font-bold text-mirai-text text-lg">
-                    <NewPostBadge
-                      contentType="meeting_sessions"
-                      contentId={plenaryMeetings.flatMap((meeting) =>
-                        meeting.sessions.map((session) => session.id)
-                      )}
-                    />
-                    本会議
-                  </div>
-                  <div className="mt-1 text-xs text-mirai-text-muted">
-                    {plenaryMeetings.length}件の開催記録
-                  </div>
+                  <ChevronRight className="w-5 h-5 shrink-0 text-primary-accent" />
                 </div>
-                <ChevronRight className="w-5 h-5 shrink-0 text-primary-accent" />
-              </div>
-            </Link>
-          )
-        )}
+              </Link>
+            )}
 
         {/* 各委員会への入り口（常任→特別の順） */}
         {visibleCommittees.map((meeting) => (

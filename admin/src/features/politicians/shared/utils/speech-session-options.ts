@@ -1,7 +1,4 @@
-import {
-  ALL_MEETING_TYPES,
-  type MeetingType,
-} from "@mirai-gikai/shared/meetings/meeting-type";
+import { isMeetingType } from "@mirai-gikai/shared/meetings/meeting-type";
 import { buildSessionPath } from "@mirai-gikai/shared/meetings/session-path";
 import type { SpeechSession, SpeechSessionRow } from "../types/speech";
 
@@ -10,15 +7,13 @@ export function buildSpeechSessionOptions(rows: SpeechSessionRow[]) {
   const invalidIds: number[] = [];
   for (const row of rows) {
     const meeting = row.meetings;
-    const meetingType = ALL_MEETING_TYPES.find(
-      (type) => type === meeting?.meeting_type
-    );
     if (
       row.meeting_id === null ||
       !row.date ||
       !meeting?.title ||
       meeting.id !== row.meeting_id ||
-      !meetingType
+      !meeting.meeting_type ||
+      !isMeetingType(meeting.meeting_type)
     ) {
       invalidIds.push(row.id);
       continue;
@@ -26,7 +21,7 @@ export function buildSpeechSessionOptions(rows: SpeechSessionRow[]) {
     sessions.push({
       id: row.id,
       meetingId: row.meeting_id,
-      meetingType: meetingType as MeetingType,
+      meetingType: meeting.meeting_type,
       meetingTitle: meeting.title,
       sessionTitle: row.session_title,
       date: row.date,

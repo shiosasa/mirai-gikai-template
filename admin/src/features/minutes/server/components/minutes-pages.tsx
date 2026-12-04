@@ -16,6 +16,7 @@ import { getHomepageForAdmin } from "@/features/homepage/server/repositories/hom
 import { MeetingForm } from "../../client/components/meeting-form";
 import { MinutesModeToggle } from "../../client/components/minutes-mode-toggle";
 import { SessionForm } from "../../client/components/session-form";
+import { buildMeetingTypeFilterOptions } from "../../shared/utils/meeting-type-options";
 import {
   getMeeting,
   getSession,
@@ -31,18 +32,7 @@ export async function MinutesList({ search }: { search: ListSearchParams }) {
     getHomepageForAdmin(),
   ]);
   const plenaryOnly = isPlenaryOnlyMinutes(homepageRecord.content);
-  const filterOptions = plenaryOnly
-    ? [
-        { value: "", label: "すべて" },
-        { value: "定例会", label: "定例会" },
-        { value: "臨時会", label: "臨時会" },
-        { value: "本会議", label: "本会議（旧区分）" },
-      ]
-    : [
-        { value: "", label: "すべて" },
-        { value: "本会議", label: "本会議" },
-        { value: "委員会", label: "委員会" },
-      ];
+  const filterOptions = buildMeetingTypeFilterOptions(plenaryOnly, query.type);
   return (
     <div className="space-y-6">
       <header className="space-y-2">

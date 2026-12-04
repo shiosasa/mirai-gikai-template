@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { extractMayorPolicy } from "./extract-mayor-policy";
+import {
+  extractMayorPolicy,
+  formatMayorPolicyHeading,
+} from "./extract-mayor-policy";
 
 describe("extractMayorPolicy", () => {
   it("extracts the motto and five pillars from the stored biography", () => {
@@ -18,10 +21,25 @@ describe("extractMayorPolicy", () => {
     });
   });
 
-  it("does not label unrelated or incomplete quotes as pillars", () => {
+  it("extracts flexible pillar counts such as 3, 4, or 6+ pillars", () => {
+    expect(
+      extractMayorPolicy("「A」「B」「C」の3つを柱としています。")
+    ).toEqual({ motto: null, pillars: ["A", "B", "C"] });
     expect(
       extractMayorPolicy("「A」「B」「C」「D」の4つを柱としています。")
-    ).toEqual({ motto: null, pillars: [] });
+    ).toEqual({ motto: null, pillars: ["A", "B", "C", "D"] });
+    expect(
+      extractMayorPolicy(
+        "「理念」を基本方針とし、「A」「B」「C」「D」「E」「F」の6つの柱を掲げています。"
+      )
+    ).toEqual({ motto: "理念", pillars: ["A", "B", "C", "D", "E", "F"] });
+  });
+
+  it("does not label unrelated quotes or null as pillars", () => {
+    expect(extractMayorPolicy("「受賞歴」があります。")).toEqual({
+      motto: null,
+      pillars: [],
+    });
     expect(extractMayorPolicy(null)).toEqual({ motto: null, pillars: [] });
   });
 
@@ -30,5 +48,10 @@ describe("extractMayorPolicy", () => {
       extractMayorPolicy("「A」、「B」、「C」、「D」と「E」の５つの柱。")
         .pillars
     ).toEqual(["A", "B", "C", "D", "E"]);
+  });
+
+  it("formats heading dynamically based on pillar count", () => {
+    expect(formatMayorPolicyHeading(4)).toBe("まちづくりの4つの柱");
+    expect(formatMayorPolicyHeading(0)).toBe("まちづくりの柱");
   });
 });

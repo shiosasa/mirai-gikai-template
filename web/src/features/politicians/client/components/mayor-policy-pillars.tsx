@@ -1,4 +1,7 @@
-import { extractMayorPolicy } from "../../shared/utils/extract-mayor-policy";
+import {
+  extractMayorPolicy,
+  formatMayorPolicyHeading,
+} from "../../shared/utils/extract-mayor-policy";
 
 type Props = {
   bio: string | null;
@@ -11,7 +14,7 @@ export function MayorPolicyPillars({ bio }: Props) {
   return (
     <div className="mt-6 border-t border-mirai-border pt-5">
       <h3 className="text-base font-bold text-mirai-text">
-        まちづくりの5つの柱
+        {formatMayorPolicyHeading(policy.pillars.length)}
       </h3>
       {policy.motto && (
         <p className="mt-2 text-sm font-semibold text-mirai-text-secondary">

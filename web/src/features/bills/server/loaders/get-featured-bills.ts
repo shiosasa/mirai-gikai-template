@@ -6,6 +6,7 @@ import { CACHE_TAGS } from "@/lib/cache-tags";
 import type { BillWithContent } from "../../shared/types";
 import {
   findFeaturedBillsWithContents,
+  findPublicInterviewBillIds,
   findTagsByBillIds,
 } from "../repositories/bill-repository";
 
@@ -36,9 +37,12 @@ const _getCachedFeaturedBills = unstable_cache(
       return [];
     }
 
-    // タグ情報を一括取得
+    // タグ情報と公開中インタビュー有無を一括取得
     const billIds = data.map((item: { id: string }) => item.id);
-    const tagsByBillId = await findTagsByBillIds(billIds);
+    const [tagsByBillId, publicInterviewBillIds] = await Promise.all([
+      findTagsByBillIds(billIds),
+      findPublicInterviewBillIds(billIds),
+    ]);
 
     // データ構造を整形
     return data.map((item) => {
@@ -49,12 +53,13 @@ const _getCachedFeaturedBills = unstable_cache(
           ? bill_contents[0]
           : undefined,
         tags: tagsByBillId.get(item.id) || [],
+        has_interview_config: publicInterviewBillIds.has(item.id),
       };
     }) as BillWithContent[];
   },
   ["featured-bills-list"],
   {
     revalidate: 600, // 10分（600秒）
-    tags: [CACHE_TAGS.BILLS],
+    tags: [CACHE_TAGS.BILLS, CACHE_TAGS.INTERVIEW_CONFIGS],
   }
 );

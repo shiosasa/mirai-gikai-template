@@ -252,6 +252,37 @@ export async function findTagsByBillIds(
   return groupTagsByBillId(data ?? []);
 }
 
+/**
+ * 複数のbill_idのうち、公開中のAIインタビュー設定（status = 'public'）が
+ * 存在するbill_idのSetを一括取得する
+ */
+export async function findPublicInterviewBillIds(
+  billIds: string[]
+): Promise<Set<string>> {
+  if (billIds.length === 0) {
+    return new Set();
+  }
+
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("interview_configs")
+    .select("bill_id")
+    .eq("status", "public")
+    .in("bill_id", billIds);
+
+  if (error) {
+    throw new Error(
+      `Failed to fetch public interview configs: ${error.message}`
+    );
+  }
+
+  return new Set(
+    (data ?? [])
+      .map((row) => row.bill_id)
+      .filter((id): id is string => typeof id === "string" && id.length > 0)
+  );
+}
+
 // ============================================================
 // Council Session Bills
 // ============================================================

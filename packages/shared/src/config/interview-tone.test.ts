@@ -10,6 +10,7 @@ import {
   buildSpeakingStyle,
   localizeTone,
   resolveInterviewTone,
+  resolveTalkButtonLabel,
 } from "./interview-tone";
 
 const oita = INTERVIEW_TONE_PRESETS.oita;
@@ -87,6 +88,7 @@ describe("画面文言の組み立て", () => {
     const dialectWords = /みらん|ちょる|けん|っち|しよん/;
     for (const key of [
       "talkButtonLabel",
+      "talkButtonNoInterviewLabel",
       "talkBadgeLabel",
       "chatGeneratingLabel",
     ] as const) {
@@ -95,6 +97,21 @@ describe("画面文言の組み立て", () => {
       expect(standard[key]).not.toMatch(dialectWords);
     }
     expect(oita.talkButtonLabel).toContain("話してみらん");
+    expect(oita.talkButtonNoInterviewLabel).toBe("これどう思う？");
+    expect(standard.talkButtonNoInterviewLabel).toBe("これをどう思いますか？");
+  });
+
+  it("resolveTalkButtonLabel はインタビュー有無と口調に応じて文言を切り替える", () => {
+    expect(resolveTalkButtonLabel(true, oita)).toBe(oita.talkButtonLabel);
+    expect(resolveTalkButtonLabel(false, oita)).toBe(
+      oita.talkButtonNoInterviewLabel
+    );
+    expect(resolveTalkButtonLabel(true, standard)).toBe(
+      standard.talkButtonLabel
+    );
+    expect(resolveTalkButtonLabel(false, standard)).toBe(
+      standard.talkButtonNoInterviewLabel
+    );
   });
 
   it("「市民の声」の見出しは自治体の種類に合わせて置換される", () => {

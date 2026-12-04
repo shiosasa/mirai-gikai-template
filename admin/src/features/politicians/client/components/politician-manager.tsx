@@ -39,12 +39,16 @@ const fields = [
 export function PoliticianManager({
   politicians,
   onSave,
+  onRestore,
   onRefresh,
   scrollToForm,
 }: {
   politicians: PoliticianProfileRecord[];
   onSave: (
     input: PoliticianProfileInput
+  ) => Promise<{ data?: { id: string }; error?: string; warning?: string }>;
+  onRestore?: (
+    id: string
   ) => Promise<{ data?: { id: string }; error?: string; warning?: string }>;
   onRefresh: () => void;
   scrollToForm: () => void;
@@ -54,8 +58,31 @@ export function PoliticianManager({
   const [preview, setPreview] = useState<PoliticianProfileInput | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [restoringId, setRestoringId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+
+  async function handleRestore(politician: PoliticianProfileRecord) {
+    if (!onRestore) return;
+    setRestoringId(politician.id);
+    setError("");
+    setMessage("");
+    try {
+      const result = await onRestore(politician.id);
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      setMessage(`${politician.name}を現職に戻しました。`);
+      setError(result.warning ?? "");
+      onRefresh();
+    } catch (restoreError) {
+      console.error("Restore councillor error:", restoreError);
+      setError("現職に戻せませんでした");
+    } finally {
+      setRestoringId(null);
+    }
+  }
 
   function startEditing(politician?: PoliticianProfileRecord) {
     setEditingId(politician?.id);
@@ -261,21 +288,42 @@ export function PoliticianManager({
               className="flex items-center justify-between gap-4 py-3"
             >
               <div className="min-w-0">
-                <p className="font-semibold">{politician.name}</p>
+                <p className="font-semibold">
+                  {politician.name}
+                  {politician.is_current === false && (
+                    <span className="ml-2 text-xs font-normal text-muted-foreground">
+                      （非現職）
+                    </span>
+                  )}
+                </p>
                 <p className="text-sm text-muted-foreground">
                   議席{politician.number}番・{politician.faction || "無所属"}
                 </p>
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                aria-label={`${politician.name}を編集`}
-                disabled={isSubmitting}
-                onClick={() => startEditing(politician)}
-              >
-                編集
-              </Button>
+              <div className="flex shrink-0 items-center gap-2">
+                {politician.is_current === false && onRestore && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-label={`${politician.name}を現職に戻す`}
+                    disabled={isSubmitting || restoringId !== null}
+                    onClick={() => handleRestore(politician)}
+                  >
+                    {restoringId === politician.id ? "処理中..." : "現職に戻す"}
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  aria-label={`${politician.name}を編集`}
+                  disabled={isSubmitting || restoringId !== null}
+                  onClick={() => startEditing(politician)}
+                >
+                  編集
+                </Button>
+              </div>
             </li>
           ))}
         </ul>

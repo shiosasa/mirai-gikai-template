@@ -233,4 +233,36 @@ describe("PoliticianManager", () => {
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0].electoral_district).toBe("中央区");
   });
+
+  it("shows non-incumbent label and restore button for former councillors", async () => {
+    const restored: string[] = [];
+    let refreshed = 0;
+    const formerPolitician = { ...politician, is_current: false };
+    render(
+      <PoliticianManager
+        politicians={[formerPolitician]}
+        onSave={async () => ({ data: { id: formerPolitician.id } })}
+        onRestore={async (id) => {
+          restored.push(id);
+          return { data: { id } };
+        }}
+        onRefresh={() => {
+          refreshed += 1;
+        }}
+        scrollToForm={() => {}}
+      />
+    );
+
+    expect(screen.getByText("（非現職）")).toBeTruthy();
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: `${formerPolitician.name}を現職に戻す`,
+      })
+    );
+    await waitFor(() => expect(restored).toEqual([formerPolitician.id]));
+    expect(refreshed).toBe(1);
+    expect(screen.getByRole("status").textContent).toContain(
+      "現職に戻しました"
+    );
+  });
 });

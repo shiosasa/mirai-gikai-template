@@ -237,6 +237,12 @@ export function createHomepageFields(municipality: HomepageMunicipality) {
       kind: "toggle",
       value: "false",
     },
+    politiciansVisible: {
+      section: "案内バナー",
+      label: `トップページ・目次に「${siteConfig.mayorLabel}・議員紹介」を表示する`,
+      kind: "toggle",
+      value: "true",
+    },
     politiciansTitle: {
       section: "案内バナー",
       label: `${siteConfig.mayorLabel}・議員紹介の見出し`,
@@ -651,6 +657,13 @@ export function isPlenaryOnlyMinutes(
   content: Pick<HomepageContent, "plenaryOnlyMinutes">
 ): boolean {
   return content.plenaryOnlyMinutes === "true";
+}
+
+/** トップページ・目次に「首長・議員紹介」を表示するか。既定は表示 */
+export function isPoliticiansVisible(
+  content: Pick<HomepageContent, "politiciansVisible">
+): boolean {
+  return content.politiciansVisible !== "false";
 }
 
 export function homepageGuide(

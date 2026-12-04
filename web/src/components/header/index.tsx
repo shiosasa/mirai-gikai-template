@@ -1,6 +1,7 @@
 import {
   homepageDefaults,
   isPlenaryOnlyMinutes,
+  isPoliticiansVisible,
 } from "@mirai-gikai/shared/homepage/content";
 import { getDifficultyLevel } from "@/features/bill-difficulty/server/loaders/get-difficulty-level";
 import { getPublishedArticles } from "@/features/bills/server/loaders/get-articles";
@@ -25,6 +26,7 @@ export async function Header() {
     showTopics: articles.length > 0,
     showCommittees:
       hasMeetings || content.committeesUrl !== homepageDefaults.committeesUrl,
+    showPoliticians: isPoliticiansVisible(content),
     plenaryOnly: isPlenaryOnlyMinutes(content),
   });
 

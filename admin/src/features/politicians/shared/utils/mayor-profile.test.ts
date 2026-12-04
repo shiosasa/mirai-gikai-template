@@ -18,6 +18,9 @@ const mayor: MayorProfileRecord = {
   sns_links: { x: "https://twitter.com/shinya8484" },
   start_date: "2023-04-17",
   term_number: 1,
+  policy_motto: "確認用基本方針",
+  policy_heading: "確認用の柱",
+  policy_pillars: ["柱1", "柱2"],
   bio: "経歴です。\n基本方針です。",
 };
 
@@ -48,6 +51,9 @@ describe("mayor profile input", () => {
       homepage: null,
       blog_url: null,
       sns_links: null,
+      policy_motto: null,
+      policy_heading: null,
+      policy_pillars: null,
       bio: null,
     });
     const parsed = parseMayorProfileForm({ ...form, name: " 確認用市長 " });
@@ -64,8 +70,21 @@ describe("mayor profile input", () => {
       homepage: null,
       blog_url: null,
       sns_links: null,
+      policy_motto: null,
+      policy_heading: null,
+      policy_pillars: null,
       bio: null,
     });
+  });
+
+  it("parses multiline policy pillars and ignores blank lines", () => {
+    const parsed = parseMayorProfileForm({
+      ...getMayorProfileFormValues(mayor),
+      policy_pillars: "  項目A \n\n 項目B\r\n  ",
+    });
+    expect(parsed.success).toBe(true);
+    if (!parsed.success) throw parsed.error;
+    expect(parsed.data.policy_pillars).toEqual(["項目A", "項目B"]);
   });
 
   it.each([

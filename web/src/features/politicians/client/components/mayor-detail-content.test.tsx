@@ -23,6 +23,9 @@ const mayor: MayorProfile = {
   sns_links: { x: "https://twitter.com/example_mayor" },
   start_date: "2023-04-23",
   term_number: 1,
+  policy_motto: null,
+  policy_heading: null,
+  policy_pillars: null,
   bio: "「ひとが真ん中。」を基本方針とし、「ひとを守る」「ひとを育む」「ひとを支える」「ひとを豊かに」「ひとを元気に」の5つをまちづくりの柱としています。",
 };
 
@@ -345,5 +348,42 @@ describe("MayorDetailContent", () => {
     expect(html).toContain("資料URLを確認できません");
     expect(html).not.toContain("javascript:alert");
     expect(html).not.toContain('href="/press-conferences/2026-09-press"');
+  });
+
+  it("displays direct policy fields on the detail page and hides when all policy fields are empty", () => {
+    const directHtml = renderToStaticMarkup(
+      <MayorDetailContent
+        mayor={{
+          ...mayor,
+          bio: null,
+          policy_motto: "未来への投資",
+          policy_heading: "3つの重点政策",
+          policy_pillars: ["子育て", "防災", "産業"],
+        }}
+        proposals={[]}
+        conferences={[]}
+        localPreview={false}
+      />
+    );
+    expect(directHtml).toContain("3つの重点政策");
+    expect(directHtml).toContain("基本方針「未来への投資」");
+    expect(directHtml).toContain("子育て");
+
+    const emptyHtml = renderToStaticMarkup(
+      <MayorDetailContent
+        mayor={{
+          ...mayor,
+          bio: null,
+          policy_motto: null,
+          policy_heading: null,
+          policy_pillars: null,
+        }}
+        proposals={[]}
+        conferences={[]}
+        localPreview={false}
+      />
+    );
+    expect(emptyHtml).not.toContain("基本方針");
+    expect(emptyHtml).not.toContain("まちづくりの");
   });
 });

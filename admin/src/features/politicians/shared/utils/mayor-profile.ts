@@ -44,6 +44,8 @@ const baseMayorFields = {
   blog_url: optionalUrl,
   start_date: z.union([dateInput, z.null()]),
   term_number: z.number().int().min(1).max(2147483647).nullable(),
+  policy_motto: optionalText,
+  policy_heading: optionalText,
   bio: z
     .string()
     .max(100_000)
@@ -53,6 +55,7 @@ const baseMayorFields = {
 
 export const mayorProfileFormSchema = z.object({
   ...baseMayorFields,
+  policy_pillars: z.string().max(10_000),
   sns_x: optionalUrl,
   sns_instagram: optionalUrl,
   sns_facebook: optionalUrl,
@@ -63,6 +66,11 @@ export const mayorProfileFormSchema = z.object({
 
 export const mayorProfileContentSchema = z.object({
   ...baseMayorFields,
+  policy_pillars: z
+    .array(z.string().trim().min(1).max(500))
+    .max(50)
+    .nullable()
+    .transform((value) => (value && value.length > 0 ? value : null)),
   sns_links: z
     .object({
       x: httpUrl.optional(),
@@ -109,6 +117,9 @@ export type MayorProfileFormValues = {
   sns_line: string;
   start_date: string;
   term_number: string;
+  policy_motto: string;
+  policy_heading: string;
+  policy_pillars: string;
   bio: string;
 };
 
@@ -139,6 +150,9 @@ export function getMayorProfileFormValues(
     sns_line: readSnsLink(mayor.sns_links, "line"),
     start_date: mayor.start_date ?? "",
     term_number: mayor.term_number?.toString() ?? "",
+    policy_motto: mayor.policy_motto ?? "",
+    policy_heading: mayor.policy_heading ?? "",
+    policy_pillars: (mayor.policy_pillars ?? []).join("\n"),
     bio: mayor.bio ?? "",
   };
 }
@@ -153,6 +167,7 @@ export function parseMayorProfileForm(form: MayorProfileFormValues) {
     return parsed;
   }
   const {
+    policy_pillars,
     sns_x,
     sns_instagram,
     sns_facebook,
@@ -161,6 +176,10 @@ export function parseMayorProfileForm(form: MayorProfileFormValues) {
     sns_line,
     ...rest
   } = parsed.data;
+  const pillars = policy_pillars
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
   const snsMap: Record<string, string> = {};
   const entries: [string, string | null][] = [
     ["x", sns_x],
@@ -178,6 +197,7 @@ export function parseMayorProfileForm(form: MayorProfileFormValues) {
     success: true as const,
     data: {
       ...rest,
+      policy_pillars: pillars.length > 0 ? pillars : null,
       sns_links: Object.keys(snsMap).length > 0 ? snsMap : null,
     } satisfies MayorProfileContent,
   };

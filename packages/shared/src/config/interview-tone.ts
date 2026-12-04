@@ -44,6 +44,8 @@ export type InterviewToneConfig = {
   chatWelcomeNote: string;
   /** 議案カード・記事カードの「話してみる」ボタンの文言 */
   talkButtonLabel: string;
+  /** 公開中のAIインタビューがない場合の議案カードボタン文言 */
+  talkButtonNoInterviewLabel: string;
   /** インタビュー案内ページ上部のバッジの文言 */
   talkBadgeLabel: string;
   /** AIチャットが回答を生成している間の表示 */
@@ -77,6 +79,7 @@ const STANDARD_TONE: InterviewToneConfig = {
     "来てくださってありがとうございます！{billTitle}について、気軽にあなたの本音を聞かせてください。",
   chatWelcomeNote: "思ったことをそのままお話しください。",
   talkButtonLabel: "これをどう思いますか？話してみませんか？",
+  talkButtonNoInterviewLabel: "これをどう思いますか？",
   talkBadgeLabel: "ちょっと話してみませんか？",
   chatGeneratingLabel: "AIが回答を考えています（回答を生成中）...",
 };
@@ -113,6 +116,7 @@ const OITA_TONE: InterviewToneConfig = {
     "あ、来てくれてありがとう！{billTitle}について、ざっくばらんにあなたの本音を教えてほしいっちゃ。",
   chatWelcomeNote: "思ったことをそのまま話してくれたらいいけんな。",
   talkButtonLabel: "これ、どう思う？話してみらん？",
+  talkButtonNoInterviewLabel: "これどう思う？",
   talkBadgeLabel: "ちょっと話してみらん？",
   chatGeneratingLabel: "AIが回答を考えちょるよ（回答を生成中）...",
 };
@@ -248,4 +252,17 @@ export function buildChatWelcomeMessage(
     "{billTitle}",
     billTitle ? `「${billTitle}」` : "この取り組み"
   );
+}
+
+/** 公開中のAIインタビューがあるかどうかに応じて、議案カードのボタン文言を返す */
+export function resolveTalkButtonLabel(
+  hasInterview: boolean,
+  tone: Pick<
+    InterviewToneConfig,
+    "talkButtonLabel" | "talkButtonNoInterviewLabel"
+  >
+): string {
+  return hasInterview
+    ? tone.talkButtonLabel
+    : tone.talkButtonNoInterviewLabel;
 }

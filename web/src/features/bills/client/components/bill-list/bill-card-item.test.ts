@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createElement } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { createMockBill } from "@/app/dev/_lib/mock-data";
+import { siteConfig } from "@/config/site.config";
 import { BillCard } from "./bill-card-item";
 
 afterEach(cleanup);
@@ -54,5 +55,32 @@ describe("BillCard optional content", () => {
 
     expect(screen.getByText("重要な変更")).toBeTruthy();
     expect(screen.getByText("市民")).toBeTruthy();
+  });
+
+  it("shows talkButtonLabel when has_interview_config is true and talkButtonNoInterviewLabel when false", () => {
+    render(
+      createElement(BillCard, {
+        bill: createMockBill({ has_interview_config: true }),
+      })
+    );
+    expect(
+      screen.getByRole("link", {
+        name: siteConfig.interviewTone.talkButtonLabel,
+      })
+    ).toBeTruthy();
+
+    cleanup();
+
+    render(
+      createElement(BillCard, {
+        bill: createMockBill({ has_interview_config: false }),
+        onOpenAiModal: () => {},
+      })
+    );
+    expect(
+      screen.getByRole("button", {
+        name: siteConfig.interviewTone.talkButtonNoInterviewLabel,
+      })
+    ).toBeTruthy();
   });
 });

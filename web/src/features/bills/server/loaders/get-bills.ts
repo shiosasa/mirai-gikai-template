@@ -4,6 +4,7 @@ import type { DifficultyLevelEnum } from "@/features/bill-difficulty/shared/type
 import { CACHE_TAGS } from "@/lib/cache-tags";
 import type { BillWithContent } from "../../shared/types";
 import {
+  findPublicInterviewBillIds,
   findPublishedBillsWithContents,
   findTagsByBillIds,
 } from "../repositories/bill-repository";
@@ -18,9 +19,12 @@ const _getCachedBills = unstable_cache(
   async (difficultyLevel: DifficultyLevelEnum): Promise<BillWithContent[]> => {
     const data = await findPublishedBillsWithContents(difficultyLevel);
 
-    // タグ情報を一括取得
+    // タグ情報と公開中インタビュー有無を一括取得
     const billIds = data.map((item) => item.id);
-    const tagsByBillId = await findTagsByBillIds(billIds);
+    const [tagsByBillId, publicInterviewBillIds] = await Promise.all([
+      findTagsByBillIds(billIds),
+      findPublicInterviewBillIds(billIds),
+    ]);
 
     const billsWithContent: BillWithContent[] = data.map((item) => {
       const { bill_contents, ...bill } = item;
@@ -30,6 +34,7 @@ const _getCachedBills = unstable_cache(
           ? bill_contents[0]
           : undefined,
         tags: tagsByBillId.get(item.id) ?? [],
+        has_interview_config: publicInterviewBillIds.has(item.id),
       };
     });
 
@@ -38,6 +43,6 @@ const _getCachedBills = unstable_cache(
   ["bills-list"],
   {
     revalidate: 600, // 10分（600秒）
-    tags: [CACHE_TAGS.BILLS],
+    tags: [CACHE_TAGS.BILLS, CACHE_TAGS.INTERVIEW_CONFIGS],
   }
 );

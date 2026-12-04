@@ -126,6 +126,7 @@ export type BillWithContent = Bill & {
   committee_id: string | null;
   tags: BillTag[];
   featured_tag?: FeaturedTag;
+  has_interview_config?: boolean;
 };
 
 // タグごとにグループ化された議案

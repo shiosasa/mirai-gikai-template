@@ -14,6 +14,7 @@ const politician: PoliticianProfileRecord = {
   number: 12,
   birth_date: "昭和50年4月1日",
   election_count: 3,
+  electoral_district: "確認用選挙区",
   faction: "確認用会派",
   standing_committee: "文教常任委員会（委員長）",
   special_committee: "確認特別委員会",

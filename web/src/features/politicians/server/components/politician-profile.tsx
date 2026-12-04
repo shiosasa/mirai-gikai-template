@@ -83,6 +83,7 @@ export async function PoliticianProfile({ id }: PoliticianProfileProps) {
   const committeeIdByName = new Map(
     committees.map((committee) => [committee.title, committee.id])
   );
+  const electoralDistrict = politician.electoral_district?.trim();
   const profileLinks = collectPoliticianLinks({
     homepage: politician.homepage,
     blog_url: politician.blog_url,
@@ -133,6 +134,11 @@ export async function PoliticianProfile({ id }: PoliticianProfileProps) {
               当選{politician.election_count ?? 1}回
               {politician.faction ? `・${politician.faction}` : "・無所属"}
             </p>
+            {electoralDistrict && (
+              <p className="mt-1 text-sm text-mirai-text-secondary">
+                選挙区：{electoralDistrict}
+              </p>
+            )}
           </div>
         </div>
 

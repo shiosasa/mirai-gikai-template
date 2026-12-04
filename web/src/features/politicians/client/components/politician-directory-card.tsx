@@ -12,6 +12,7 @@ type Props = {
 
 export function PoliticianDirectoryCard({ politician }: Props) {
   const age = calculateAge(politician.birth_date, new Date());
+  const electoralDistrict = politician.electoral_district?.trim();
   const links = collectPoliticianLinks({
     homepage: politician.homepage,
     blog_url: politician.blog_url,
@@ -54,6 +55,11 @@ export function PoliticianDirectoryCard({ politician }: Props) {
           {age !== null && (
             <p className="mt-1 text-sm text-mirai-text-secondary">
               年齢：{age}歳
+            </p>
+          )}
+          {electoralDistrict && (
+            <p className="mt-1 text-sm text-mirai-text-secondary">
+              選挙区：{electoralDistrict}
             </p>
           )}
           {links.length > 0 && (

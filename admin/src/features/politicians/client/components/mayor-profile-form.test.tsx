@@ -28,6 +28,7 @@ const mayor: MayorProfileRecord = {
   name: "確認用市長",
   name_kana: "かくにんようしちょう",
   birth_date: "昭和40年1月1日",
+  faction: null,
   start_date: "2023-04-17",
   term_number: 1,
   image_url: "https://example.com/photo.jpg",
@@ -224,6 +225,31 @@ describe("MayorProfileForm", () => {
     expect(
       screen.queryByRole("region", { name: "保存前の市長プロフィール" })
     ).toBeNull();
+  });
+
+  it("edits, previews, and saves optional faction", async () => {
+    const calls: MayorProfileInput[] = [];
+    render(
+      <MayorProfileForm
+        initial={mayor}
+        onSave={async (input) => {
+          calls.push(input);
+          return { data: { id: input.id ?? 1, ...input.content } };
+        }}
+      />
+    );
+    fireEvent.change(screen.getByLabelText("所属会派"), {
+      target: { value: "市民の会" },
+    });
+    confirmPreview();
+    const preview = screen.getByRole("region", {
+      name: "保存前の市長プロフィール",
+    });
+    expect(preview.textContent).toContain("所属会派");
+    expect(preview.textContent).toContain("市民の会");
+    fireEvent.click(screen.getByRole("button", { name: "変更を保存して公開" }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].content.faction).toBe("市民の会");
   });
 
   it("shows restore button when non-current mayor is opened and restores on click", async () => {

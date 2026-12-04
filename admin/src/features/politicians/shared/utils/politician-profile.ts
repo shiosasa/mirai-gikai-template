@@ -44,6 +44,7 @@ const basePoliticianFields = {
     "生年月日は実在する年月日を和暦または西暦で入力してください"
   ),
   election_count: integer.nonnegative().nullable(),
+  electoral_district: optionalText,
   faction: optionalText,
   standing_committee: optionalText,
   special_committee: optionalText,
@@ -105,6 +106,7 @@ export type PoliticianProfileRecord = Pick<
   | "number"
   | "birth_date"
   | "election_count"
+  | "electoral_district"
   | "faction"
   | "standing_committee"
   | "special_committee"
@@ -123,6 +125,7 @@ export type PoliticianProfileFormValues = {
   number: string;
   birth_date: string;
   election_count: string;
+  electoral_district: string;
   faction: string;
   standing_committee: string;
   special_committee: string;
@@ -159,6 +162,7 @@ export function getPoliticianProfileFormValues(
     number: politician?.number.toString() ?? "",
     birth_date: politician?.birth_date ?? "",
     election_count: politician?.election_count?.toString() ?? "",
+    electoral_district: politician?.electoral_district ?? "",
     faction: politician?.faction ?? "",
     standing_committee: politician?.standing_committee ?? "",
     special_committee: politician?.special_committee ?? "",

@@ -21,6 +21,7 @@ const fields = [
   { key: "name", label: "氏名", type: "text" },
   { key: "name_kana", label: "ふりがな", type: "text" },
   { key: "birth_date", label: "生年月日", type: "text" },
+  { key: "faction", label: "所属会派", type: "text" },
   { key: "start_date", label: "就任日", type: "date" },
   { key: "term_number", label: "期数", type: "number" },
   { key: "image_url", label: "顔写真URL", type: "url" },
@@ -248,6 +249,10 @@ export function MayorProfileForm({
               <div>
                 <dt>生年月日（年齢は公開時に自動計算）</dt>
                 <dd>{preview.birth_date ?? "未設定"}</dd>
+              </div>
+              <div>
+                <dt>所属会派</dt>
+                <dd>{preview.faction ?? "未設定"}</dd>
               </div>
               <div>
                 <dt>就任日</dt>

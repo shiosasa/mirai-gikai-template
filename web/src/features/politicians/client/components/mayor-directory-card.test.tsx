@@ -9,6 +9,7 @@ const mayor: MayorProfile = {
   name: "市長 氏名",
   name_kana: "しちょう しめい",
   birth_date: null,
+  faction: null,
   image_url: null,
   official_url: null,
   homepage: null,
@@ -82,5 +83,19 @@ describe("MayorDirectoryCard", () => {
     expect(html).toContain('href="/politicians/mayor"');
     expect(html).toContain("市長プロフィール");
     expect(html).not.toContain("まちづくりの5つの柱");
+  });
+
+  it("shows faction only when non-empty", () => {
+    const withFaction = renderToStaticMarkup(
+      <MayorDirectoryCard mayor={{ ...mayor, faction: "県民クラブ" }} />
+    );
+    expect(withFaction).toContain("所属会派：県民クラブ");
+
+    for (const empty of [null, "", "   "]) {
+      const withoutFaction = renderToStaticMarkup(
+        <MayorDirectoryCard mayor={{ ...mayor, faction: empty }} />
+      );
+      expect(withoutFaction).not.toContain("所属会派");
+    }
   });
 });

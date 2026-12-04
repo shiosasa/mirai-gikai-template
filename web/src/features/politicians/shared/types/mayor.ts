@@ -8,6 +8,7 @@ export type MayorProfile = Pick<
   | "name"
   | "name_kana"
   | "birth_date"
+  | "faction"
   | "image_url"
   | "official_url"
   | "homepage"

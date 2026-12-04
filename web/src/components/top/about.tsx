@@ -142,6 +142,23 @@ export function About({
                   </a>
                 </Button>
               )}
+              <Button
+                asChild
+                variant="outline"
+                className="h-auto w-fit rounded-full px-5 py-2.5"
+              >
+                <a
+                  href="https://shiosasa.github.io/mirai-gikai-template/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  みらい議会 自治体テンプレート
+                  <ExternalLink
+                    aria-hidden="true"
+                    className="ml-1 size-4 text-mirai-text-secondary"
+                  />
+                </a>
+              </Button>
             </div>
           </div>
 

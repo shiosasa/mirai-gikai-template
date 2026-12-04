@@ -9,11 +9,27 @@ import {
 import { SaveForm } from "@/features/content-management/client/components/save-form";
 import { meetingInput } from "@/features/content-management/shared/utils/content-input";
 import { saveMeeting } from "../../server/actions/save-minutes";
+import {
+  buildMeetingTypeFormOptions,
+  getDefaultMeetingType,
+} from "../../shared/utils/meeting-type-options";
 
 type Meeting = Database["public"]["Tables"]["meetings"]["Row"];
 
-export function MeetingForm({ meeting }: { meeting?: Meeting }) {
+export function MeetingForm({
+  meeting,
+  plenaryOnly = false,
+}: {
+  meeting?: Meeting;
+  plenaryOnly?: boolean;
+}) {
   const router = useRouter();
+  const options = buildMeetingTypeFormOptions(
+    plenaryOnly,
+    meeting?.meeting_type
+  );
+  const defaultType = getDefaultMeetingType(plenaryOnly, meeting?.meeting_type);
+
   return (
     <SaveForm
       confirmMessage="会議の基本情報を保存します。公開サイトにも反映されます。よろしいですか？"
@@ -44,11 +60,8 @@ export function MeetingForm({ meeting }: { meeting?: Meeting }) {
       <SelectField
         name="meeting_type"
         label="区分"
-        value={meeting?.meeting_type ?? "本会議"}
-        options={[
-          { value: "本会議", label: "本会議" },
-          { value: "委員会", label: "委員会" },
-        ]}
+        value={defaultType}
+        options={options}
       />
     </SaveForm>
   );

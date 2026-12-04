@@ -2,21 +2,24 @@ import "server-only";
 import { ChevronRight, Landmark } from "lucide-react";
 import Link from "next/link";
 import { PhotoBackground } from "@/components/layouts/photo-background";
-import { NewPostBadge } from "@/features/new-posts/client/components/new-post-provider";
-import type { MeetingArchive } from "../repositories/meeting-repository";
-import { buildCommitteesIntro } from "../../shared/utils/build-committees-intro";
 import { siteConfig } from "@/config/site.config";
+import { NewPostBadge } from "@/features/new-posts/client/components/new-post-provider";
+import { buildCommitteesIntro } from "../../shared/utils/build-committees-intro";
+import { buildPlenaryCards } from "../../shared/utils/build-plenary-cards";
+import type { MeetingArchive } from "../repositories/meeting-repository";
 
 type Props = {
   plenaryMeetings: MeetingArchive[];
   allCommitteeMeetings: MeetingArchive[];
   billPickupCount: number;
+  plenaryOnly?: boolean;
 };
 
 export function CommitteesView({
   plenaryMeetings,
   allCommitteeMeetings,
   billPickupCount,
+  plenaryOnly = false,
 }: Props) {
   // 委員会を一意な名前でグループ化
   const uniqueCommittees = Array.from(
@@ -37,14 +40,17 @@ export function CommitteesView({
     return a.title.localeCompare(b.title, "ja");
   });
 
-  const hasContent = plenaryMeetings.length > 0 || sortedCommittees.length > 0;
+  const visibleCommittees = plenaryOnly ? [] : sortedCommittees;
+  const hasContent = plenaryMeetings.length > 0 || visibleCommittees.length > 0;
   // 自治体によっては本会議だけ（または委員会だけ）の議事録しか入手できないため、説明文を合わせる
   const hasPlenary = plenaryMeetings.length > 0;
-  const hasCommittees = sortedCommittees.length > 0;
+  const hasCommittees = visibleCommittees.length > 0;
+  const plenaryCards = plenaryOnly ? buildPlenaryCards(plenaryMeetings) : [];
   const introText = buildCommitteesIntro({
     councilName: siteConfig.councilName,
     hasPlenary,
     hasCommittees,
+    plenaryOnly,
   });
 
   return (
@@ -53,10 +59,14 @@ export function CommitteesView({
         <PhotoBackground variant="contain" tone="pink" />
         <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary-accent bg-white/70 rounded-full px-3 py-1 w-fit">
           <Landmark className="w-3.5 h-3.5" />
-          本会議・委員会アーカイブ
+          {plenaryOnly
+            ? "定例会・臨時会アーカイブ"
+            : "本会議・委員会アーカイブ"}
         </span>
         <h1 className="text-xl sm:text-2xl font-bold text-mirai-text leading-snug">
-          本会議・委員会で話し合われたこと
+          {plenaryOnly
+            ? "定例会・臨時会で話し合われたこと"
+            : "本会議・委員会で話し合われたこと"}
         </h1>
         <p className="text-sm text-mirai-text-secondary leading-relaxed">
           {introText}
@@ -65,7 +75,9 @@ export function CommitteesView({
 
       {!hasContent && (
         <p className="text-sm text-mirai-text-muted">
-          本会議・委員会の記録は準備中です。
+          {plenaryOnly
+            ? "定例会・臨時会の記録は準備中です。"
+            : "本会議・委員会の記録は準備中です。"}
         </p>
       )}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -89,36 +101,67 @@ export function CommitteesView({
             </div>
           </Link>
         )}
-        {/* 本会議への入り口 */}
-        {plenaryMeetings.length > 0 && (
-          <Link href={`/committees/plenary`}>
-            <div className="flex items-center justify-between gap-2 rounded-2xl border border-mirai-border bg-white p-6 hover:border-primary/50 hover:shadow-md transition-all duration-200 h-full">
-              <div>
-                <div className="text-xs text-mirai-text-muted mb-2">
-                  <span className="text-xs text-white bg-red-500 rounded-full px-2 py-0.5 font-medium">
-                    本会議
-                  </span>
+        {/* 本会議への入り口（本会議のみモード時は各会議ごとのカードを表示） */}
+        {plenaryOnly
+          ? plenaryCards.map((card) => (
+              <Link key={card.id} href={card.href}>
+                <div className="flex items-center justify-between gap-2 rounded-2xl border border-mirai-border bg-white p-6 hover:border-primary/50 hover:shadow-md transition-all duration-200 h-full">
+                  <div>
+                    <div className="text-xs text-mirai-text-muted mb-2">
+                      <span
+                        className={
+                          card.isExtraordinary
+                            ? "text-xs text-primary-accent bg-mirai-gradient-end rounded-full px-2 py-0.5 font-medium"
+                            : "text-xs text-white bg-red-500 rounded-full px-2 py-0.5 font-medium"
+                        }
+                      >
+                        {card.badgeLabel}
+                      </span>
+                    </div>
+                    <div className="font-bold text-mirai-text text-lg">
+                      <NewPostBadge
+                        contentType="meeting_sessions"
+                        contentId={card.sessionIds}
+                      />
+                      {card.title}
+                    </div>
+                    <div className="mt-1 text-xs text-mirai-text-muted">
+                      {card.sessionCount}件の開催記録
+                    </div>
+                  </div>
+                  <ChevronRight className="w-5 h-5 shrink-0 text-primary-accent" />
                 </div>
-                <div className="font-bold text-mirai-text text-lg">
-                  <NewPostBadge
-                    contentType="meeting_sessions"
-                    contentId={plenaryMeetings.flatMap((meeting) =>
-                      meeting.sessions.map((session) => session.id)
-                    )}
-                  />
-                  本会議
+              </Link>
+            ))
+          : plenaryMeetings.length > 0 && (
+              <Link href={`/committees/plenary`}>
+                <div className="flex items-center justify-between gap-2 rounded-2xl border border-mirai-border bg-white p-6 hover:border-primary/50 hover:shadow-md transition-all duration-200 h-full">
+                  <div>
+                    <div className="text-xs text-mirai-text-muted mb-2">
+                      <span className="text-xs text-white bg-red-500 rounded-full px-2 py-0.5 font-medium">
+                        本会議
+                      </span>
+                    </div>
+                    <div className="font-bold text-mirai-text text-lg">
+                      <NewPostBadge
+                        contentType="meeting_sessions"
+                        contentId={plenaryMeetings.flatMap((meeting) =>
+                          meeting.sessions.map((session) => session.id)
+                        )}
+                      />
+                      本会議
+                    </div>
+                    <div className="mt-1 text-xs text-mirai-text-muted">
+                      {plenaryMeetings.length}件の開催記録
+                    </div>
+                  </div>
+                  <ChevronRight className="w-5 h-5 shrink-0 text-primary-accent" />
                 </div>
-                <div className="mt-1 text-xs text-mirai-text-muted">
-                  {plenaryMeetings.length}件の開催記録
-                </div>
-              </div>
-              <ChevronRight className="w-5 h-5 shrink-0 text-primary-accent" />
-            </div>
-          </Link>
-        )}
+              </Link>
+            )}
 
         {/* 各委員会への入り口（常任→特別の順） */}
-        {sortedCommittees.map((meeting) => (
+        {visibleCommittees.map((meeting) => (
           <Link key={meeting.id} href={`/committees/committee/${meeting.id}`}>
             <div className="flex items-center justify-between gap-2 rounded-2xl border border-mirai-border bg-white p-6 hover:border-primary/50 hover:shadow-md transition-all duration-200 h-full">
               <div>

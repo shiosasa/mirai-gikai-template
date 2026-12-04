@@ -1,30 +1,28 @@
 import "server-only";
+import {
+  homepageDefaults,
+  isCitySectionVisible,
+  isPoliticiansVisible,
+} from "@mirai-gikai/shared/homepage/content";
 import { Container } from "@/components/layouts/container";
 import { BillsByTagSectionSkeleton } from "@/components/skeletons/bills-by-tag-section-skeleton";
 import { CouncilSessionSkeleton } from "@/components/skeletons/council-session-skeleton";
 import { FeaturedBillSectionSkeleton } from "@/components/skeletons/featured-bill-section-skeleton";
-
 import { About } from "@/components/top/about";
-import { Hero } from "@/components/top/hero";
 import { CityIntroduction } from "@/components/top/city-introduction";
+import { Hero } from "@/components/top/hero";
 import { TeamMirai } from "@/components/top/team-mirai";
-
 import { BillDisclaimer } from "@/features/bills/client/components/bill-detail/bill-disclaimer";
 import { BillsByTagSection } from "@/features/bills/server/components/bills-by-tag-section";
 import { FeaturedBillSection } from "@/features/bills/server/components/featured-bill-section";
 import { getPublishedArticles } from "@/features/bills/server/loaders/get-articles";
+import { getLatestSessionWithBills } from "@/features/bills/server/loaders/get-latest-session-with-bills";
 import { loadHomeData } from "@/features/bills/server/loaders/load-home-data";
-
+import { hasPublishedMeetings } from "@/features/committee-minutes/server/loaders/has-published-meetings";
 import { CurrentCouncilSession } from "@/features/council-sessions/client/components/current-council-session";
 import { getCurrentCouncilSession } from "@/features/council-sessions/server/loaders/get-current-council-session";
 import { getNextCouncilSession } from "@/features/council-sessions/server/loaders/get-next-council-session";
 import { getLatestSessionWithQuestions } from "@/features/general-questions/server/loaders/get-latest-session-with-questions";
-import { getLatestSessionWithBills } from "@/features/bills/server/loaders/get-latest-session-with-bills";
-import { hasPublishedMeetings } from "@/features/committee-minutes/server/loaders/has-published-meetings";
-import {
-  homepageDefaults,
-  isCitySectionVisible,
-} from "@mirai-gikai/shared/homepage/content";
 import { InformationSection } from "@/features/information/server/components/information-section";
 import { getJapanTime } from "@/lib/utils/date";
 import {
@@ -196,9 +194,11 @@ export async function HomeView() {
 
       {/* 議員紹介バナー */}
 
-      <Container className="pt-3">
-        <HomeGuideBanner content={content} kind="politicians" />
-      </Container>
+      {isPoliticiansVisible(content) && (
+        <Container className="pt-3">
+          <HomeGuideBanner content={content} kind="politicians" />
+        </Container>
+      )}
 
       {/* 議案一覧セクション */}
 

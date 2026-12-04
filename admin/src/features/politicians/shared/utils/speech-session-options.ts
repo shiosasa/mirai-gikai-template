@@ -1,3 +1,4 @@
+import { isMeetingType } from "@mirai-gikai/shared/meetings/meeting-type";
 import { buildSessionPath } from "@mirai-gikai/shared/meetings/session-path";
 import type { SpeechSession, SpeechSessionRow } from "../types/speech";
 
@@ -11,7 +12,8 @@ export function buildSpeechSessionOptions(rows: SpeechSessionRow[]) {
       !row.date ||
       !meeting?.title ||
       meeting.id !== row.meeting_id ||
-      (meeting.meeting_type !== "本会議" && meeting.meeting_type !== "委員会")
+      !meeting.meeting_type ||
+      !isMeetingType(meeting.meeting_type)
     ) {
       invalidIds.push(row.id);
       continue;

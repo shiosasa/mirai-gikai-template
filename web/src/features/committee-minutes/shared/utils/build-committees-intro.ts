@@ -7,11 +7,16 @@ export function buildCommitteesIntro({
   councilName,
   hasPlenary,
   hasCommittees,
+  plenaryOnly = false,
 }: {
   councilName: string;
   hasPlenary: boolean;
   hasCommittees: boolean;
+  plenaryOnly?: boolean;
 }): string {
+  if (plenaryOnly) {
+    return `${councilName}の「定例会」「臨時会」で、議案の最終決定などがどのように話し合われたのかを、会議ごとに記録して残していきます。`;
+  }
   if (hasPlenary && !hasCommittees) {
     return `${councilName}の「本会議」で、議案の最終決定などがどのように話し合われたのかを、会議ごとに記録して残していきます。`;
   }

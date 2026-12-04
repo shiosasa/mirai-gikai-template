@@ -18,12 +18,14 @@ import {
   shouldShowDifficultySelector,
 } from "@/lib/page-layout-utils";
 import { HamburgerMenu } from "./hamburger-menu";
+import type { HeaderNavLink } from "./nav-links";
 
 interface HeaderClientProps {
   difficultyLevel: DifficultyLevelEnum;
+  navLinks?: HeaderNavLink[];
 }
 
-export function HeaderClient({ difficultyLevel }: HeaderClientProps) {
+export function HeaderClient({ difficultyLevel, navLinks }: HeaderClientProps) {
   const pathname = usePathname();
   const { siteTitle } = useSiteAppearance();
   const showDifficultySelector = shouldShowDifficultySelector(pathname);
@@ -71,7 +73,7 @@ export function HeaderClient({ difficultyLevel }: HeaderClientProps) {
             >
               <Search className="size-5" />
             </Link>
-            <HamburgerMenu />
+            <HamburgerMenu navLinks={navLinks} />
           </nav>
         </div>
       </div>

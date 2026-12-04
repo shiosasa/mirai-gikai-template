@@ -1,4 +1,5 @@
 import "server-only";
+import { isPlenaryOnlyMinutes } from "@mirai-gikai/shared/homepage/content";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -10,8 +11,12 @@ import {
   listQueryInput,
   numericId,
 } from "@/features/content-management/shared/utils/content-input";
+import { saveHomepage } from "@/features/homepage/server/actions/save-homepage";
+import { getHomepageForAdmin } from "@/features/homepage/server/repositories/homepage-repository";
 import { MeetingForm } from "../../client/components/meeting-form";
+import { MinutesModeToggle } from "../../client/components/minutes-mode-toggle";
 import { SessionForm } from "../../client/components/session-form";
+import { buildMeetingTypeFilterOptions } from "../../shared/utils/meeting-type-options";
 import {
   getMeeting,
   getSession,
@@ -22,15 +27,23 @@ import {
 export async function MinutesList({ search }: { search: ListSearchParams }) {
   await requireAdmin();
   const query = listQueryInput.parse(search);
-  const { entries, count } = await listMeetings(query.page, query.type);
+  const [{ entries, count }, homepageRecord] = await Promise.all([
+    listMeetings(query.page, query.type),
+    getHomepageForAdmin(),
+  ]);
+  const plenaryOnly = isPlenaryOnlyMinutes(homepageRecord.content);
+  const filterOptions = buildMeetingTypeFilterOptions(plenaryOnly, query.type);
   return (
     <div className="space-y-6">
       <header className="space-y-2">
         <h1 className="text-2xl font-bold">議事録要約</h1>
         <p className="text-muted-foreground">
-          公開サイトの本会議・委員会一覧と同じ会議を管理します。会議を選び、開催日ごとの内容を編集してください。
+          {plenaryOnly
+            ? "公開サイトの定例会・臨時会一覧と同じ会議を管理します。会議を選び、開催日ごとの内容を編集してください。"
+            : "公開サイトの本会議・委員会一覧と同じ会議を管理します。会議を選び、開催日ごとの内容を編集してください。"}
         </p>
       </header>
+      <MinutesModeToggle initial={homepageRecord} onSave={saveHomepage} />
       <p className="rounded-md border bg-card p-4 text-sm">
         下書き機能はありません。保存すると公開サイトに反映されます。
       </p>
@@ -39,11 +52,7 @@ export async function MinutesList({ search }: { search: ListSearchParams }) {
           name="type"
           label="会議区分"
           value={query.type}
-          options={[
-            { value: "", label: "すべて" },
-            { value: "本会議", label: "本会議" },
-            { value: "委員会", label: "委員会" },
-          ]}
+          options={filterOptions}
         />
         <Button type="submit" variant="outline">
           絞り込む
@@ -53,7 +62,7 @@ export async function MinutesList({ search }: { search: ListSearchParams }) {
         <summary className="cursor-pointer font-semibold">
           新しい会議を追加
         </summary>
-        <MeetingForm />
+        <MeetingForm plenaryOnly={plenaryOnly} />
       </details>
       <ul className="space-y-3">
         {entries.map((meeting) => (
@@ -98,8 +107,12 @@ export async function MinutesDetail({ id }: { id: string }) {
   await requireAdmin();
   const parsed = numericId.safeParse(id);
   if (!parsed.success) notFound();
-  const meeting = await getMeeting(parsed.data);
+  const [meeting, homepageRecord] = await Promise.all([
+    getMeeting(parsed.data),
+    getHomepageForAdmin(),
+  ]);
   if (!meeting) notFound();
+  const plenaryOnly = isPlenaryOnlyMinutes(homepageRecord.content);
   const sessions = await listSessions(meeting.id);
   return (
     <div className="space-y-6">
@@ -111,7 +124,7 @@ export async function MinutesDetail({ id }: { id: string }) {
         <summary className="cursor-pointer font-semibold">
           会議の基本情報を編集
         </summary>
-        <MeetingForm meeting={meeting} />
+        <MeetingForm meeting={meeting} plenaryOnly={plenaryOnly} />
       </details>
       <h2 className="text-lg font-semibold">開催日ごとの議事録</h2>
       <ul className="space-y-3">

@@ -8,19 +8,17 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { siteConfig } from "@/config/site.config";
 import { RubyToggle } from "@/lib/rubyful";
 import { TextSizeToggle } from "@/lib/text-size";
+import { buildHeaderNavLinks, type HeaderNavLink } from "./nav-links";
 
-const NAV_LINKS = [
-  { href: "/", label: "トップページ" },
-  { href: "/general-questions", label: "一般質問" },
-  { href: "/topics", label: "トピックス" },
-  { href: "/committees", label: "本会議・委員会" },
-  { href: "/politicians", label: `${siteConfig.mayorLabel}・議員紹介` },
-] as const;
+const DEFAULT_NAV_LINKS = buildHeaderNavLinks();
 
-export function HamburgerMenu() {
+export function HamburgerMenu({
+  navLinks = DEFAULT_NAV_LINKS,
+}: {
+  navLinks?: HeaderNavLink[];
+}) {
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -36,7 +34,7 @@ export function HamburgerMenu() {
       <PopoverContent className="w-52" align="end">
         <nav className="flex flex-col">
           <ul className="flex flex-col divide-y divide-mirai-border">
-            {NAV_LINKS.map(({ href, label }) => (
+            {navLinks.map(({ href, label }) => (
               <li key={href}>
                 <Link
                   href={href}

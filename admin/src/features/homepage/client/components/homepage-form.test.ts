@@ -193,4 +193,13 @@ describe("homepage editor", () => {
     expect(saves[0].content.flowerVisible).toBe("true");
     expect(saves[0].content.treeVisible).toBe("false");
   });
+  it("allows toggling politiciansVisible off in the admin form", async () => {
+    const { saves } = setup();
+    const politiciansToggle = screen.getByLabelText(/議員紹介」を表示する$/);
+    fireEvent.click(politiciansToggle);
+    preview();
+    confirmAndSave();
+    await waitFor(() => expect(saves).toHaveLength(1));
+    expect(saves[0].content.politiciansVisible).toBe("false");
+  });
 });

@@ -58,3 +58,95 @@ export async function changeOffice(input: OfficeChangeInput) {
   if (error) throw new Error(`任期の変更に失敗しました: ${error.message}`);
   return data;
 }
+
+async function reopenLatestEndedTerm(
+  db: ReturnType<typeof createAdminClient>,
+  role: "mayor" | "councillor",
+  personId: string
+) {
+  const { data: openTerms, error: openError } = await db
+    .from("office_terms")
+    .select("id")
+    .eq("role", role)
+    .eq("person_id", personId)
+    .is("ended_on", null)
+    .limit(1);
+  if (openError) {
+    throw new Error(`任期履歴の確認に失敗しました: ${openError.message}`);
+  }
+  if (openTerms.length > 0) return;
+
+  const { data: latestEnded, error: endedError } = await db
+    .from("office_terms")
+    .select("id")
+    .eq("role", role)
+    .eq("person_id", personId)
+    .not("ended_on", "is", null)
+    .order("ended_on", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (endedError) {
+    throw new Error(`終了済み任期の取得に失敗しました: ${endedError.message}`);
+  }
+  if (!latestEnded) return;
+
+  const { error: reopenError } = await db
+    .from("office_terms")
+    .update({ ended_on: null })
+    .eq("id", latestEnded.id);
+  if (reopenError) {
+    throw new Error(`任期の再開に失敗しました: ${reopenError.message}`);
+  }
+}
+
+export async function restoreIncumbentRecord(input: {
+  role: "mayor" | "councillor";
+  id: string;
+}) {
+  const db = createAdminClient();
+  if (input.role === "mayor") {
+    const mayorId = Number(input.id);
+    if (!Number.isSafeInteger(mayorId) || mayorId <= 0) {
+      throw new Error("首長IDが不正です");
+    }
+    const { error: demoteError } = await db
+      .from("mayor_profile")
+      .update({ is_current: false })
+      .neq("id", mayorId)
+      .eq("is_current", true);
+    if (demoteError) {
+      throw new Error(
+        `他の首長の現職解除に失敗しました: ${demoteError.message}`
+      );
+    }
+    const { data: updatedMayor, error: restoreError } = await db
+      .from("mayor_profile")
+      .update({ is_current: true })
+      .eq("id", mayorId)
+      .select("id")
+      .single();
+    if (restoreError || !updatedMayor) {
+      throw new Error(
+        `首長を現職に戻せませんでした: ${restoreError?.message ?? "対象が見つかりません"}`
+      );
+    }
+    await reopenLatestEndedTerm(db, "mayor", String(mayorId));
+    return String(updatedMayor.id);
+  }
+
+  const { data: updatedCouncillor, error: restoreError } = await db
+    .from("politicians")
+    .update({ is_current: true })
+    .eq("id", input.id)
+    .neq("name", "欠番")
+    .select("id")
+    .single();
+  if (restoreError || !updatedCouncillor) {
+    throw new Error(
+      `議員を現職に戻せませんでした: ${restoreError?.message ?? "対象が見つかりません"}`
+    );
+  }
+  await reopenLatestEndedTerm(db, "councillor", updatedCouncillor.id);
+  return updatedCouncillor.id;
+}

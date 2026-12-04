@@ -41,23 +41,60 @@ const fields = [
 
 export function MayorProfileForm({
   initial,
+  isCurrent = true,
   onSave,
+  onRestore,
+  onRefresh,
 }: {
   initial: MayorProfileRecord;
+  isCurrent?: boolean;
   onSave: (input: MayorProfileInput) => Promise<{
     data?: MayorProfileRecord;
     error?: string;
     warning?: string;
   }>;
+  onRestore?: (id: number) => Promise<{
+    data?: { id: string };
+    error?: string;
+    warning?: string;
+  }>;
+  onRefresh?: () => void;
 }) {
   const [form, setForm] = useState(() => getMayorProfileFormValues(initial));
   const [saved, setSaved] = useState(initial);
+  const [currentStatus, setCurrentStatus] = useState(isCurrent);
   const [preview, setPreview] = useState<MayorProfileContent | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [restoring, setRestoring] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const policy = extractMayorPolicy(preview?.bio ?? null);
+
+  async function handleRestore() {
+    if (!onRestore || saved.id <= 0) return;
+    setRestoring(true);
+    setError("");
+    setMessage("");
+    try {
+      const result = await onRestore(saved.id);
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      setCurrentStatus(true);
+      setMessage(
+        `現職に戻しました。公開サイトの${siteConfig.mayorLabel}表示が更新されます。`
+      );
+      setError(result.warning ?? "");
+      onRefresh?.();
+    } catch (restoreError) {
+      console.error("Restore mayor error:", restoreError);
+      setError("現職に戻せませんでした");
+    } finally {
+      setRestoring(false);
+    }
+  }
 
   function changeField(key: keyof typeof form, value: string) {
     setForm({ ...form, [key]: value });
@@ -132,7 +169,23 @@ export function MayorProfileForm({
     <form onSubmit={submit} className="space-y-5">
       {error && <p role="alert">{error}</p>}
       {message && <p role="status">{message}</p>}
-      <fieldset disabled={submitting} className="space-y-5">
+      {saved.id > 0 && !currentStatus && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/40 p-4 text-sm">
+          <p>
+            この人物は現在<strong>「非現職」</strong>
+            です。誤って退任扱いにした場合などは、下のボタンから現職に戻せます。
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={submitting || restoring || !onRestore}
+            onClick={handleRestore}
+          >
+            {restoring ? "処理中..." : "現職に戻す"}
+          </Button>
+        </div>
+      )}
+      <fieldset disabled={submitting || restoring} className="space-y-5">
         <div className="grid gap-4 md:grid-cols-2">
           {fields.map((field) => (
             <div className="space-y-2" key={field.key}>

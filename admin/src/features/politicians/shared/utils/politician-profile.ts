@@ -114,7 +114,9 @@ export type PoliticianProfileRecord = Pick<
   | "blog_url"
   | "sns_links"
   | "image_url"
->;
+> & {
+  is_current?: boolean;
+};
 export type PoliticianProfileFormValues = {
   name: string;
   name_kana: string;

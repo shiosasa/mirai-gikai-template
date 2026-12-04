@@ -16,6 +16,7 @@ const mayor: MayorProfile = {
   name: "市長 氏名",
   name_kana: "しちょう しめい",
   birth_date: "1957年6月5日",
+  faction: null,
   image_url: null,
   official_url: "https://example.com/mayor",
   homepage: "https://mayor.example.com/",
@@ -345,5 +346,30 @@ describe("MayorDetailContent", () => {
     expect(html).toContain("資料URLを確認できません");
     expect(html).not.toContain("javascript:alert");
     expect(html).not.toContain('href="/press-conferences/2026-09-press"');
+  });
+
+  it("shows faction only when non-empty", () => {
+    const withFaction = renderToStaticMarkup(
+      <MayorDetailContent
+        mayor={{ ...mayor, faction: "市民の会" }}
+        proposals={[]}
+        conferences={[]}
+        localPreview={false}
+      />
+    );
+    expect(withFaction).toContain("所属会派");
+    expect(withFaction).toContain("市民の会");
+
+    for (const empty of [null, "", "   "]) {
+      const withoutFaction = renderToStaticMarkup(
+        <MayorDetailContent
+          mayor={{ ...mayor, faction: empty }}
+          proposals={[]}
+          conferences={[]}
+          localPreview={false}
+        />
+      );
+      expect(withoutFaction).not.toContain("所属会派");
+    }
   });
 });

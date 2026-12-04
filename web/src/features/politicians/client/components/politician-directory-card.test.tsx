@@ -70,4 +70,22 @@ describe("PoliticianDirectoryCard", () => {
     expect(html).toContain("ブログ");
     expect(html).toContain("SNS");
   });
+
+  it("shows electoral_district only when non-empty", () => {
+    const withDistrict = renderToStaticMarkup(
+      <PoliticianDirectoryCard
+        politician={{ ...politician, electoral_district: "大分市選挙区" }}
+      />
+    );
+    expect(withDistrict).toContain("選挙区：大分市選挙区");
+
+    for (const empty of [null, "", "   "]) {
+      const withoutDistrict = renderToStaticMarkup(
+        <PoliticianDirectoryCard
+          politician={{ ...politician, electoral_district: empty }}
+        />
+      );
+      expect(withoutDistrict).not.toContain("選挙区");
+    }
+  });
 });

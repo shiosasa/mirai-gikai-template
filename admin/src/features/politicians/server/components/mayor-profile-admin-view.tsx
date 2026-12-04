@@ -30,6 +30,7 @@ export async function MayorProfileAdminView({
         name: "",
         name_kana: null,
         birth_date: null,
+        faction: null,
         image_url: null,
         official_url: null,
         homepage: null,

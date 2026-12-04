@@ -52,6 +52,7 @@ export function MayorDetailContent({
   const officialUrl = getHttpUrl(mayor?.official_url);
   const imageUrl = getHttpUrl(mayor?.image_url);
   const mayorName = mayor?.name?.trim();
+  const faction = mayor?.faction?.trim();
   const mayorTitle = buildMayorTitle(
     siteConfig.cityName,
     siteConfig.mayorLabel
@@ -173,6 +174,12 @@ export function MayorDetailContent({
                       <dd>{age === null ? "確認できません" : `${age}歳`}</dd>
                     </div>
                   </>
+                )}
+                {faction && (
+                  <div className="flex flex-wrap gap-x-3">
+                    <dt className="font-semibold text-mirai-text">所属会派</dt>
+                    <dd>{faction}</dd>
+                  </div>
                 )}
                 {mayor.start_date && (
                   <div className="flex flex-wrap gap-x-3">

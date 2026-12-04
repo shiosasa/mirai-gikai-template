@@ -6,6 +6,7 @@ export type Politician = {
   name_kana: string | null;
   birth_date: string | null;
   election_count: number | null;
+  electoral_district?: string | null;
   faction: string | null;
   standing_committee: string | null;
   special_committee: string | null;

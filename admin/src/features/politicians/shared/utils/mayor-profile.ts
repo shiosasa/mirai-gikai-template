@@ -38,6 +38,7 @@ const baseMayorFields = {
     (value) => value === null || parsePoliticianBirthDate(value) !== null,
     "生年月日は実在する年月日を和暦または西暦で入力してください"
   ),
+  faction: optionalText,
   image_url: optionalUrl,
   official_url: optionalUrl,
   homepage: optionalUrl,
@@ -97,6 +98,7 @@ export type MayorProfileFormValues = {
   name: string;
   name_kana: string;
   birth_date: string;
+  faction: string;
   image_url: string;
   official_url: string;
   homepage: string;
@@ -127,6 +129,7 @@ export function getMayorProfileFormValues(
     name: mayor.name ?? "",
     name_kana: mayor.name_kana ?? "",
     birth_date: mayor.birth_date ?? "",
+    faction: mayor.faction ?? "",
     image_url: mayor.image_url ?? "",
     official_url: mayor.official_url ?? "",
     homepage: mayor.homepage ?? "",

@@ -16,7 +16,7 @@ export async function loadPoliticiansForAdmin() {
   const politiciansResult = await supabase
     .from("politicians")
     .select(
-      "id,name,name_kana,number,birth_date,election_count,faction,standing_committee,special_committee,address,contact,homepage,blog_url,sns_links,image_url,is_current"
+      "id,name,name_kana,number,birth_date,election_count,electoral_district,faction,standing_committee,special_committee,address,contact,homepage,blog_url,sns_links,image_url,is_current"
     )
     .neq("name", "欠番")
     .order("number", { ascending: true })
@@ -42,6 +42,7 @@ export async function loadPoliticiansForAdmin() {
     return {
       politicians: fallback.data.map((row) => ({
         ...row,
+        electoral_district: null,
         blog_url: null,
         sns_links: null,
       })),

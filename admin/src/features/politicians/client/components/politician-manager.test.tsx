@@ -200,4 +200,37 @@ describe("PoliticianManager", () => {
     );
     expect(screen.getByRole("status").textContent).toContain("保存しました");
   });
+
+  it("edits, previews, and saves optional electoral_district", async () => {
+    const calls: PoliticianProfileInput[] = [];
+    render(
+      <PoliticianManager
+        politicians={[politician]}
+        onSave={async (input) => {
+          calls.push(input);
+          return { data: { id: politician.id } };
+        }}
+        onRefresh={() => {}}
+        scrollToForm={() => {}}
+      />
+    );
+    fireEvent.change(screen.getByLabelText("氏名"), {
+      target: { value: "新議員" },
+    });
+    fireEvent.change(screen.getByLabelText("議席番号"), {
+      target: { value: "15" },
+    });
+    fireEvent.change(screen.getByLabelText("選挙区"), {
+      target: { value: "中央区" },
+    });
+    confirmPreview();
+    const preview = screen.getByRole("region", { name: "保存前の議員情報" });
+    expect(preview.textContent).toContain("選挙区");
+    expect(preview.textContent).toContain("中央区");
+    fireEvent.click(
+      screen.getByRole("button", { name: "人物を登録（就任は別途）" })
+    );
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].electoral_district).toBe("中央区");
+  });
 });

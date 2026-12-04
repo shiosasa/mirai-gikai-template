@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import Image from "next/image";
 import { User } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import Image from "next/image";
+import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { Politician } from "@/features/politicians/shared/types/politician";
 
 interface PoliticianCardProps {
@@ -12,6 +12,7 @@ interface PoliticianCardProps {
 }
 
 export function PoliticianCard({ politician }: PoliticianCardProps) {
+  const electoralDistrict = politician.electoral_district?.trim();
   return (
     <Card className="border border-mirai-border hover:border-primary transition-all duration-200 shadow-xs rounded-xl overflow-hidden bg-white">
       <CardHeader className="p-4 pb-2 flex flex-row items-center gap-4">
@@ -58,6 +59,12 @@ export function PoliticianCard({ politician }: PoliticianCardProps) {
         </div>
       </CardHeader>
       <CardContent className="p-4 pt-2 space-y-2 text-sm text-mirai-text-secondary">
+        {electoralDistrict && (
+          <div className="text-xs text-mirai-text-muted">
+            <span className="font-semibold text-mirai-text">選挙区:</span>{" "}
+            {electoralDistrict}
+          </div>
+        )}
         {politician.standing_committee && (
           <div className="text-xs text-mirai-text-muted">
             <span className="font-semibold text-mirai-text">常任委員会:</span>{" "}

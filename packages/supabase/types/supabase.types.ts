@@ -86,6 +86,7 @@ export type Database = {
           blog_url: string | null
           created_at: string
           end_date: string | null
+          faction: string | null
           homepage: string | null
           id: number
           image_url: string | null
@@ -103,6 +104,7 @@ export type Database = {
           blog_url?: string | null
           created_at?: string
           end_date?: string | null
+          faction?: string | null
           homepage?: string | null
           id?: number
           image_url?: string | null
@@ -120,6 +122,7 @@ export type Database = {
           blog_url?: string | null
           created_at?: string
           end_date?: string | null
+          faction?: string | null
           homepage?: string | null
           id?: number
           image_url?: string | null
@@ -494,6 +497,7 @@ export type Database = {
           contact: string | null
           created_at: string
           election_count: number | null
+          electoral_district: string | null
           faction: string | null
           homepage: string | null
           id: string
@@ -515,6 +519,7 @@ export type Database = {
           contact?: string | null
           created_at?: string
           election_count?: number | null
+          electoral_district?: string | null
           faction?: string | null
           homepage?: string | null
           id?: string
@@ -536,6 +541,7 @@ export type Database = {
           contact?: string | null
           created_at?: string
           election_count?: number | null
+          electoral_district?: string | null
           faction?: string | null
           homepage?: string | null
           id?: string

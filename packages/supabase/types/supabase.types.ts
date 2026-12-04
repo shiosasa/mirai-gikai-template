@@ -93,6 +93,9 @@ export type Database = {
           name: string | null
           name_kana: string | null
           official_url: string | null
+          policy_heading: string | null
+          policy_motto: string | null
+          policy_pillars: string[] | null
           sns_links: Json | null
           start_date: string | null
           term_number: number | null
@@ -110,6 +113,9 @@ export type Database = {
           name?: string | null
           name_kana?: string | null
           official_url?: string | null
+          policy_heading?: string | null
+          policy_motto?: string | null
+          policy_pillars?: string[] | null
           sns_links?: Json | null
           start_date?: string | null
           term_number?: number | null
@@ -127,6 +133,9 @@ export type Database = {
           name?: string | null
           name_kana?: string | null
           official_url?: string | null
+          policy_heading?: string | null
+          policy_motto?: string | null
+          policy_pillars?: string[] | null
           sns_links?: Json | null
           start_date?: string | null
           term_number?: number | null

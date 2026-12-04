@@ -15,6 +15,9 @@ export type MayorProfile = Pick<
   | "sns_links"
   | "start_date"
   | "term_number"
+  | "policy_motto"
+  | "policy_heading"
+  | "policy_pillars"
   | "bio"
 >;
 

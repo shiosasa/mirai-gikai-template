@@ -59,6 +59,7 @@ export function OfficeHistoryManager({
         person.id
   );
   const current = history.find((item) => item.ended_on === null);
+  const hasActiveTerm = Boolean(current);
   const successorPerson = people.find(
     (item) => item.role === person?.role && item.id === successor
   );
@@ -169,7 +170,17 @@ export function OfficeHistoryManager({
                 const selected = people.find(
                   (item) => `${item.role}:${item.id}` === event.target.value
                 );
-                setAction(selected?.isCurrent ? "retire" : "begin");
+                const selectedHasActiveTerm = selected
+                  ? terms.some(
+                      (item) =>
+                        item.role === selected.role &&
+                        (selected.role === "mayor"
+                          ? String(item.mayor_id)
+                          : item.politician_id) === selected.id &&
+                        item.ended_on === null
+                    )
+                  : false;
+                setAction(selectedHasActiveTerm ? "retire" : "begin");
               }}
             >
               <option value="">選択してください</option>
@@ -217,7 +228,7 @@ export function OfficeHistoryManager({
                 >
                   {Object.entries(actions)
                     .filter(([key]) =>
-                      person.isCurrent
+                      hasActiveTerm
                         ? key !== "begin" &&
                           (key !== "confirm-start" ||
                             current?.started_on === null)

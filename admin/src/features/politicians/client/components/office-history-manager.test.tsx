@@ -172,4 +172,30 @@ describe("OfficeHistoryManager", () => {
     );
     expect(screen.getByRole("status")).toBeTruthy();
   });
+
+  it("offers begin action when an incumbent person has no active office term", () => {
+    render(
+      <OfficeHistoryManager
+        people={[
+          {
+            role: "mayor",
+            id: "1",
+            name: "任期未登録の現職市長",
+            isCurrent: true,
+          },
+        ]}
+        terms={[]}
+        onSave={async () => ({})}
+        onRefresh={() => {}}
+      />
+    );
+    fireEvent.change(screen.getByLabelText("対象の人物"), {
+      target: { value: "mayor:1" },
+    });
+    const actionSelect = screen.getByLabelText<HTMLSelectElement>("操作");
+    expect(actionSelect.value).toBe("begin");
+    expect(
+      Array.from(actionSelect.options).map((option) => option.value)
+    ).toEqual(["begin"]);
+  });
 });

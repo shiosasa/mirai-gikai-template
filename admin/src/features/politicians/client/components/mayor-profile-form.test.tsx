@@ -35,6 +35,9 @@ const mayor: MayorProfileRecord = {
   homepage: null,
   blog_url: null,
   sns_links: null,
+  policy_motto: null,
+  policy_heading: null,
+  policy_pillars: null,
   bio: "「確認用方針」を基本方針とし、「A」「B」「C」「D」「E」の5つの柱。",
 };
 beforeAll(() => {
@@ -252,5 +255,43 @@ describe("MayorProfileForm", () => {
       "現職に戻しました"
     );
     expect(screen.queryByRole("button", { name: "現職に戻す" })).toBeNull();
+  });
+
+  it("allows direct input of policy motto, heading, and pillars and previews them", async () => {
+    const calls: MayorProfileInput[] = [];
+    render(
+      <MayorProfileForm
+        initial={{ ...mayor, bio: null }}
+        onSave={async (input) => {
+          calls.push(input);
+          return { data: { id: 1, ...input.content } };
+        }}
+      />
+    );
+    fireEvent.change(screen.getByLabelText("基本方針"), {
+      target: { value: "市民本位の市政" },
+    });
+    fireEvent.change(screen.getByLabelText("施策・柱の見出し"), {
+      target: { value: "重点施策" },
+    });
+    fireEvent.change(screen.getByLabelText("施策・柱の項目（1行に1項目）"), {
+      target: { value: "子育て支援\n防災強化" },
+    });
+    confirmPreview();
+    const policyRegion = screen.getByRole("region", {
+      name: "一覧カードの政策表示",
+    });
+    expect(within(policyRegion).getByText("重点施策")).toBeTruthy();
+    expect(
+      within(policyRegion).getByText("基本方針「市民本位の市政」")
+    ).toBeTruthy();
+    expect(within(policyRegion).getByText("子育て支援")).toBeTruthy();
+    expect(within(policyRegion).getByText("防災強化")).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "変更を保存して公開" }));
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0].content.policy_motto).toBe("市民本位の市政");
+    expect(calls[0].content.policy_heading).toBe("重点施策");
+    expect(calls[0].content.policy_pillars).toEqual(["子育て支援", "防災強化"]);
   });
 });

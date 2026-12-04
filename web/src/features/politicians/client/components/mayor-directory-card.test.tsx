@@ -16,6 +16,9 @@ const mayor: MayorProfile = {
   sns_links: null,
   start_date: null,
   term_number: null,
+  policy_motto: null,
+  policy_heading: null,
+  policy_pillars: null,
   bio: "「ひとが真ん中。」を基本方針とし、「ひとを守る」「ひとを育む」「ひとを支える」「ひとを豊かに」「ひとを元気に」の5つをまちづくりの柱としています。",
 };
 
@@ -82,5 +85,49 @@ describe("MayorDirectoryCard", () => {
     expect(html).toContain('href="/politicians/mayor"');
     expect(html).toContain("市長プロフィール");
     expect(html).not.toContain("まちづくりの5つの柱");
+  });
+
+  it("renders direct policy fields and hides policy section when all fields are empty", () => {
+    const directHtml = renderToStaticMarkup(
+      <MayorDirectoryCard
+        mayor={{
+          ...mayor,
+          bio: null,
+          policy_motto: "市民と歩む",
+          policy_heading: null,
+          policy_pillars: ["医療の充実", "教育の充実"],
+        }}
+      />
+    );
+    expect(directHtml).toContain("まちづくりの2つの柱");
+    expect(directHtml).toContain("基本方針「市民と歩む」");
+    expect(directHtml).toContain("医療の充実");
+
+    const mottoOnlyHtml = renderToStaticMarkup(
+      <MayorDirectoryCard
+        mayor={{
+          ...mayor,
+          bio: null,
+          policy_motto: "市民と歩む",
+          policy_heading: null,
+          policy_pillars: null,
+        }}
+      />
+    );
+    expect(mottoOnlyHtml).toContain("基本方針「市民と歩む」");
+
+    const emptyHtml = renderToStaticMarkup(
+      <MayorDirectoryCard
+        mayor={{
+          ...mayor,
+          bio: null,
+          policy_motto: null,
+          policy_heading: null,
+          policy_pillars: null,
+        }}
+      />
+    );
+    expect(emptyHtml).not.toContain("基本方針");
+    expect(emptyHtml).not.toContain("まちづくりの");
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { extractMayorPolicy } from "@mirai-gikai/shared/politicians/mayor-policy";
+import { resolveMayorPolicy } from "@mirai-gikai/shared/politicians/mayor-policy";
 import Image from "next/image";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -69,7 +69,9 @@ export function MayorProfileForm({
   const [restoring, setRestoring] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const policy = extractMayorPolicy(preview?.bio ?? null);
+  const policy = preview
+    ? resolveMayorPolicy(preview)
+    : { motto: null, heading: null, pillars: [] };
 
   async function handleRestore() {
     if (!onRestore || saved.id <= 0) return;
@@ -208,6 +210,52 @@ export function MayorProfileForm({
         <p className="text-sm text-muted-foreground">
           就任日・期数は「交代と任期履歴」で管理します。新規の人物はプロフィール登録だけでは現職・歴代の一覧に掲載されません。
         </p>
+        <div className="space-y-4 rounded-lg border p-4">
+          <p className="text-sm font-medium">
+            基本方針・施策項目（任意・未入力時は非表示）
+          </p>
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="mayor-policy_motto">基本方針</Label>
+              <Input
+                id="mayor-policy_motto"
+                type="text"
+                value={form.policy_motto}
+                onChange={(event) =>
+                  changeField("policy_motto", event.target.value)
+                }
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="mayor-policy_heading">施策・柱の見出し</Label>
+              <Input
+                id="mayor-policy_heading"
+                type="text"
+                placeholder="例: まちづくりの5つの柱（空欄時は項目数から自動生成）"
+                value={form.policy_heading}
+                onChange={(event) =>
+                  changeField("policy_heading", event.target.value)
+                }
+              />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="mayor-policy_pillars">
+              施策・柱の項目（1行に1項目）
+            </Label>
+            <Textarea
+              id="mayor-policy_pillars"
+              rows={5}
+              value={form.policy_pillars}
+              onChange={(event) =>
+                changeField("policy_pillars", event.target.value)
+              }
+            />
+          </div>
+          <p className="text-sm text-muted-foreground">
+            ここに入力した内容が一覧カードと詳細ページに優先表示されます。すべて空欄の場合は紹介文からの自動抽出にフォールバックし、見つからなければ非表示になります。
+          </p>
+        </div>
         <div className="space-y-2">
           <Label htmlFor="mayor-bio">紹介文・経歴・基本方針</Label>
           <Textarea
@@ -217,7 +265,7 @@ export function MayorProfileForm({
             onChange={(event) => changeField("bio", event.target.value)}
           />
           <p className="text-sm text-muted-foreground">
-            一覧カードの「まちづくりの5つの柱」は、この紹介文から読み取ります。文章を変えると柱の表示が消える場合があるため、下のプレビューを確認してください。
+            上の基本方針・施策項目が未入力の場合に限り、この紹介文から柱を自動抽出します。下のプレビューで確認してください。
           </p>
         </div>
         <Button type="button" variant="outline" onClick={showPreview}>
@@ -278,20 +326,22 @@ export function MayorProfileForm({
               className="space-y-2 border-t pt-4"
             >
               <h3 className="font-semibold">
-                一覧カードの「まちづくりの5つの柱」
+                {policy.heading ?? "基本方針・施策の柱"}
               </h3>
-              {policy.pillars.length > 0 ? (
+              {policy.motto || policy.heading || policy.pillars.length > 0 ? (
                 <>
                   {policy.motto && <p>基本方針「{policy.motto}」</p>}
-                  <ul className="list-disc pl-5">
-                    {policy.pillars.map((pillar, index) => (
-                      <li key={`${index}-${pillar}`}>{pillar}</li>
-                    ))}
-                  </ul>
+                  {policy.pillars.length > 0 && (
+                    <ul className="list-disc pl-5">
+                      {policy.pillars.map((pillar, index) => (
+                        <li key={`${index}-${pillar}`}>{pillar}</li>
+                      ))}
+                    </ul>
+                  )}
                 </>
               ) : (
                 <p>
-                  紹介文から5つの柱を読み取れないため、一覧カードには柱を表示しません。
+                  基本方針・施策の柱が未入力で、紹介文からも読み取れないため、一覧カードには柱を表示しません。
                 </p>
               )}
             </section>

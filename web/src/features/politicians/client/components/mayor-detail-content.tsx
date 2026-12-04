@@ -30,6 +30,7 @@ import {
   type PoliticianLinkPlatform,
 } from "../../shared/utils/politician-links";
 import { MayorConferenceArchive } from "./mayor-conference-archive";
+import { MayorPolicyPillars } from "./mayor-policy-pillars";
 
 type Props = {
   mayor: MayorProfile | null;
@@ -214,6 +215,12 @@ export function MayorDetailContent({
                 </p>
               )
             )}
+            <MayorPolicyPillars
+              bio={null}
+              policy_motto={mayor?.policy_motto ?? null}
+              policy_heading={mayor?.policy_heading ?? null}
+              policy_pillars={mayor?.policy_pillars ?? null}
+            />
           </div>
         </section>
         {personalLinks.length > 0 && (

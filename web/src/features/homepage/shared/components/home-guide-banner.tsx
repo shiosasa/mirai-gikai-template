@@ -46,7 +46,11 @@ export function HomeGuideBanner({
 }) {
   const guide = homepageGuide(content, kind, sessionSlug);
   const targetUrl =
-    kind === "questions" && sessionSlug ? "/general-questions" : guide.url;
+    kind === "questions" && sessionSlug
+      ? "/general-questions"
+      : kind === "bills" && !content.billsUrl && sessionSlug
+        ? "/bills"
+        : guide.url;
   const Icon = icons[kind];
   if (!targetUrl) return null;
   const isExternal =

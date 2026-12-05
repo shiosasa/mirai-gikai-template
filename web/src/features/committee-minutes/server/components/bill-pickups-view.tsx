@@ -17,6 +17,8 @@ type Props = {
   items: BillPickupItem[];
   detailMode?: boolean;
   detailTitle?: string;
+  backHref?: string;
+  backLabel?: string;
 };
 
 function formatDate(date: string): string {
@@ -106,7 +108,12 @@ export function BillPickupsView({
   items,
   detailMode = false,
   detailTitle,
+  backHref,
+  backLabel,
 }: Props) {
+  const resolvedBackHref = backHref ?? (detailMode ? "/bills" : "/");
+  const resolvedBackLabel =
+    backLabel ?? (detailMode ? "議案一覧へ戻る" : "トップページへ戻る");
   const [activeCategory, setActiveCategory] = useState("すべて");
   const categories = [
     "子育て・教育",
@@ -119,11 +126,11 @@ export function BillPickupsView({
   return (
     <div className="flex flex-col gap-6">
       <Link
-        href={detailMode ? "/committees/bill-pickups" : "/committees"}
+        href={resolvedBackHref}
         className="inline-flex items-center gap-1 text-sm text-mirai-text-muted hover:text-mirai-text"
       >
         <ArrowLeft className="size-3.5" />
-        {detailMode ? "議案一覧へ戻る" : "本会議・委員会一覧へ戻る"}
+        {resolvedBackLabel}
       </Link>
 
       <header className="relative isolate overflow-hidden rounded-2xl px-6 py-6">

@@ -11,6 +11,8 @@ export type SiteAppearance = {
   iconUrl: string;
   /** SNS共有用の画像のURL */
   ogpImageUrl: string;
+  /** 各ページ見出しの背景画像のURL */
+  pageHeaderImageUrl: string;
   /** 運営者名 */
   operatorName: string;
   /** 運営者への連絡先URL（空ならリンクなし） */

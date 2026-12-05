@@ -157,7 +157,7 @@ describe("editable homepage rendering", () => {
         sessionSlug="r8-1-teirei"
       />
     );
-    expect(withSession).toContain('href="/sessions/r8-1-teirei/bills"');
+    expect(withSession).toContain('href="/bills"');
     expect(withSession).toContain(homepageDefaults.billsTitle);
 
     const custom = renderToStaticMarkup(

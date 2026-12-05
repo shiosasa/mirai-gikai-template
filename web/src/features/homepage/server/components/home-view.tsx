@@ -1,30 +1,25 @@
 import "server-only";
-import { Container } from "@/components/layouts/container";
-import { BillsByTagSectionSkeleton } from "@/components/skeletons/bills-by-tag-section-skeleton";
-import { CouncilSessionSkeleton } from "@/components/skeletons/council-session-skeleton";
-import { FeaturedBillSectionSkeleton } from "@/components/skeletons/featured-bill-section-skeleton";
-
-import { About } from "@/components/top/about";
-import { Hero } from "@/components/top/hero";
-import { CityIntroduction } from "@/components/top/city-introduction";
-import { TeamMirai } from "@/components/top/team-mirai";
-
-import { BillDisclaimer } from "@/features/bills/client/components/bill-detail/bill-disclaimer";
-import { BillsByTagSection } from "@/features/bills/server/components/bills-by-tag-section";
-import { FeaturedBillSection } from "@/features/bills/server/components/featured-bill-section";
-import { getPublishedArticles } from "@/features/bills/server/loaders/get-articles";
-import { loadHomeData } from "@/features/bills/server/loaders/load-home-data";
-
-import { CurrentCouncilSession } from "@/features/council-sessions/client/components/current-council-session";
-import { getCurrentCouncilSession } from "@/features/council-sessions/server/loaders/get-current-council-session";
-import { getNextCouncilSession } from "@/features/council-sessions/server/loaders/get-next-council-session";
-import { getLatestSessionWithQuestions } from "@/features/general-questions/server/loaders/get-latest-session-with-questions";
-import { getLatestSessionWithBills } from "@/features/bills/server/loaders/get-latest-session-with-bills";
-import { hasPublishedMeetings } from "@/features/committee-minutes/server/loaders/has-published-meetings";
 import {
   homepageDefaults,
   isCitySectionVisible,
 } from "@mirai-gikai/shared/homepage/content";
+import { Container } from "@/components/layouts/container";
+import { CouncilSessionSkeleton } from "@/components/skeletons/council-session-skeleton";
+import { FeaturedBillSectionSkeleton } from "@/components/skeletons/featured-bill-section-skeleton";
+import { About } from "@/components/top/about";
+import { CityIntroduction } from "@/components/top/city-introduction";
+import { Hero } from "@/components/top/hero";
+import { TeamMirai } from "@/components/top/team-mirai";
+import { BillDisclaimer } from "@/features/bills/client/components/bill-detail/bill-disclaimer";
+import { FeaturedBillSection } from "@/features/bills/server/components/featured-bill-section";
+import { getPublishedArticles } from "@/features/bills/server/loaders/get-articles";
+import { getLatestSessionWithBills } from "@/features/bills/server/loaders/get-latest-session-with-bills";
+import { loadHomeData } from "@/features/bills/server/loaders/load-home-data";
+import { hasPublishedMeetings } from "@/features/committee-minutes/server/loaders/has-published-meetings";
+import { CurrentCouncilSession } from "@/features/council-sessions/client/components/current-council-session";
+import { getCurrentCouncilSession } from "@/features/council-sessions/server/loaders/get-current-council-session";
+import { getNextCouncilSession } from "@/features/council-sessions/server/loaders/get-next-council-session";
+import { getLatestSessionWithQuestions } from "@/features/general-questions/server/loaders/get-latest-session-with-questions";
 import { InformationSection } from "@/features/information/server/components/information-section";
 import { getJapanTime } from "@/lib/utils/date";
 import {
@@ -35,7 +30,6 @@ import { getHomepageContent } from "../repositories/homepage-repository";
 
 export async function HomeView() {
   const content = await getHomepageContent();
-  let billsByTag: Awaited<ReturnType<typeof loadHomeData>>["billsByTag"] = [];
   let featuredBills: Awaited<ReturnType<typeof loadHomeData>>["featuredBills"] =
     [];
   let articles: Awaited<ReturnType<typeof getPublishedArticles>> = [];
@@ -54,7 +48,6 @@ export async function HomeView() {
     console.log("[DEBUG] Starting to load home data...");
     const homeData = await loadHomeData();
     console.log("[DEBUG] Home data loaded:", { hasData: !!homeData });
-    billsByTag = homeData.billsByTag || [];
     featuredBills = homeData.featuredBills || [];
   } catch (error) {
     console.error("[DEBUG] Failed to load home data:", error);
@@ -156,12 +149,15 @@ export async function HomeView() {
 
       {/* 議案バナー（議事録がなくても、公開した議案から入れる） */}
 
-      {(latestBillsSlug || content.billsUrl) && (
+      {(latestBillsSlug || content.billsUrl || featuredBills.length > 0) && (
         <Container className="pt-3">
           <HomeGuideBanner
             content={content}
             kind="bills"
-            sessionSlug={latestBillsSlug ?? undefined}
+            sessionSlug={
+              latestBillsSlug ??
+              (featuredBills.length > 0 ? "featured" : undefined)
+            }
           />
         </Container>
       )}
@@ -202,7 +198,7 @@ export async function HomeView() {
 
       {/* 議案一覧セクション */}
 
-      {(loadError || featuredBills.length > 0 || billsByTag.length > 0) && (
+      {(loadError || featuredBills.length > 0) && (
         <Container>
           <div className="py-10">
             <main className="flex flex-col gap-16">
@@ -211,13 +207,6 @@ export async function HomeView() {
                 <FeaturedBillSectionSkeleton />
               ) : (
                 <FeaturedBillSection bills={featuredBills} />
-              )}
-
-              {/* タグ別議案一覧セクション */}
-              {loadError ? (
-                <BillsByTagSectionSkeleton />
-              ) : (
-                <BillsByTagSection billsByTag={billsByTag} />
               )}
             </main>
           </div>

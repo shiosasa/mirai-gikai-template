@@ -23,6 +23,7 @@ describe("editable homepage rendering", () => {
           "brandColor",
           "siteIcon",
           "ogpImage",
+          "pageHeaderImage",
           "operatorName",
           "operatorContactUrl",
           "sourceCodeUrl",

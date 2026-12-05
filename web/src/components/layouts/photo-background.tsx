@@ -1,4 +1,7 @@
+"use client";
+
 import Image from "next/image";
+import { useSiteAppearance } from "@/features/site-appearance/client/components/site-appearance-provider";
 
 /**
  * 写真の見え方（配置・切り抜き・透明度）のプリセット
@@ -59,6 +62,8 @@ export function PhotoBackground({
   tone?: "white" | "pink";
   imageUrl?: string;
 }) {
+  const { pageHeaderImageUrl } = useSiteAppearance();
+  const resolvedImageUrl = imageUrl || pageHeaderImageUrl || DEFAULT_PHOTO_URL;
   return (
     <div
       aria-hidden="true"
@@ -70,8 +75,8 @@ export function PhotoBackground({
     >
       <div className={getFrameClassName(variant, tone)}>
         <Image
-          src={imageUrl || DEFAULT_PHOTO_URL}
-          unoptimized={imageUrl?.startsWith("https:")}
+          src={resolvedImageUrl}
+          unoptimized={resolvedImageUrl.startsWith("https:")}
           alt=""
           fill
           sizes={getSizes(variant, tone)}

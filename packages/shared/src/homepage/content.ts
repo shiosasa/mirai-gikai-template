@@ -92,6 +92,12 @@ export function createHomepageFields(municipality: HomepageMunicipality) {
       kind: "image",
       value: siteConfig.assets.ogpImage,
     },
+    pageHeaderImage: {
+      section: APPEARANCE_SECTION,
+      label: `各ページ見出しの背景画像（議案・定例会・${siteConfig.mayorLabel}/議員紹介・トピックス等）`,
+      kind: "image",
+      value: HOMEPAGE_PLACEHOLDER_IMAGE,
+    },
     operatorName: {
       section: OPERATION_SECTION,
       label: "運営者名（フッター・利用規約・お問い合わせ先に表示）",

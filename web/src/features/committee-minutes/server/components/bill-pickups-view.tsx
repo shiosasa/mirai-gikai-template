@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { PhotoBackground } from "@/components/layouts/photo-background";
 import { Button } from "@/components/ui/button";
+import { siteConfig } from "@/config/site.config";
+import { TopicVoicesSection } from "@/features/bills/client/components/articles/topic-voices-section";
 import { NewPostBadge } from "@/features/new-posts/client/components/new-post-provider";
 import type { BillPickupItem } from "../../shared/utils/build-bill-pickup-items";
 import {
@@ -334,6 +336,22 @@ export function BillPickupsView({
                         </li>
                       ))}
                     </ul>
+
+                    <TopicVoicesSection
+                      articleId={item.billId}
+                      voices={item.voices ?? []}
+                    />
+
+                    {item.hasInterview && siteConfig.features.aiInterview && (
+                      <div className="px-4 py-4 sm:px-6">
+                        <Link
+                          href={`/bills/${item.billId}/interview`}
+                          className="block w-full rounded-lg bg-brand py-2 text-center text-sm font-semibold text-white transition hover:opacity-90"
+                        >
+                          💬 {siteConfig.interviewTone.talkButtonLabel}
+                        </Link>
+                      </div>
+                    )}
                   </li>
                 );
               })}

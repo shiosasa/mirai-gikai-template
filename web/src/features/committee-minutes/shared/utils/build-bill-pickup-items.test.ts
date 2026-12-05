@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { siteConfig } from "@/config/site.config";
 import {
   addBillPickupCategories,
   addBillPickupTagCategories,
   addBillPickupTitles,
   addBillPickupUpdatedAt,
+  addBillPickupVoicesAndInterviews,
   buildBillPickupItems,
   filterBillPickupItems,
   formatBillPickupNumber,
@@ -11,7 +13,6 @@ import {
   getBillPickupKind,
   sortBillPickupItemsByUpdatedAt,
 } from "./build-bill-pickup-items";
-import { siteConfig } from "@/config/site.config";
 
 describe("buildBillPickupItems", () => {
   it("only lists bill detail pages linked from minutes", () => {
@@ -516,5 +517,34 @@ describe("sortBillPickupItemsByUpdatedAt", () => {
       item("b", "2026-10-10T00:00:00Z"),
     ]);
     expect(sorted.map((entry) => entry.billId)).toEqual(["a", "b"]);
+  });
+
+  it("attaches featured voices and public interview flags by billId", () => {
+    const voicesByBillId = new Map([
+      [
+        "bill-1",
+        [
+          {
+            reportId: "voice-1",
+            stance: "agree",
+            roleLabel: "住民",
+            municipalityConnectionLabel: "市内在住",
+            summary: "子育て世帯にとって助かる内容です。",
+          },
+        ],
+      ],
+    ]);
+    const billsWithInterview = new Set(["bill-1"]);
+    const result = addBillPickupVoicesAndInterviews(
+      [item("bill-1", null), item("bill-2", null)],
+      voicesByBillId,
+      billsWithInterview
+    );
+
+    expect(result[0].voices).toHaveLength(1);
+    expect(result[0].voices?.[0].reportId).toBe("voice-1");
+    expect(result[0].hasInterview).toBe(true);
+    expect(result[1].voices).toEqual([]);
+    expect(result[1].hasInterview).toBe(false);
   });
 });

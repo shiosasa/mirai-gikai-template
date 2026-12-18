@@ -65,4 +65,17 @@ describe("mayor office attribution", () => {
       "就任日未確認"
     );
   });
+  it("falls back to current mayor start_date when office_terms has no mayor records", () => {
+    const fallback = { isCurrent: true, startDate: "2023-04-23" };
+    expect(belongsToMayor("2026-03-01", 1, [], fallback)).toBe(true);
+    expect(belongsToMayor("2023-04-23", 1, [], fallback)).toBe(true);
+    expect(belongsToMayor("2023-04-22", 1, [], fallback)).toBe(false);
+    expect(belongsToMayor("2026-03-01", 1, [old], fallback)).toBe(true);
+    expect(
+      belongsToMayor("2026-03-01", 1, [{ ...old, ended_on: "2025-01-01" }], fallback)
+    ).toBe(false);
+    expect(
+      belongsToMayor("2026-03-01", 1, [], { isCurrent: false, startDate: "2023-04-23" })
+    ).toBe(false);
+  });
 });

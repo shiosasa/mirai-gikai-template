@@ -14,10 +14,16 @@ export type OfficeTerm = {
   ended_source_url: string | null;
 };
 
+export type MayorAttributionFallback = {
+  isCurrent: boolean;
+  startDate: string | null;
+};
+
 export function belongsToMayor(
   date: string | null,
   mayorId: number,
-  terms: OfficeTerm[]
+  terms: OfficeTerm[],
+  fallback?: MayorAttributionFallback
 ): boolean {
   if (!date) return false;
   const matches = terms.filter(
@@ -27,8 +33,17 @@ export function belongsToMayor(
       date >= term.started_on &&
       (term.ended_on === null || date <= term.ended_on)
   );
-  // Never attribute undated, unknown-start or ambiguous material to a new mayor.
-  return matches.length === 1 && matches[0].mayor_id === mayorId;
+  if (matches.length > 0) {
+    // Never attribute undated, unknown-start or ambiguous material to a new mayor.
+    return matches.length === 1 && matches[0].mayor_id === mayorId;
+  }
+  const hasMayorTerms = terms.some(
+    (term) => term.role === "mayor" && term.mayor_id === mayorId
+  );
+  if (!hasMayorTerms && fallback?.isCurrent && fallback.startDate) {
+    return date >= fallback.startDate;
+  }
+  return false;
 }
 
 export function formatOfficeTerm(term: OfficeTerm): string {

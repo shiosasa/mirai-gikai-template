@@ -27,6 +27,10 @@ export const httpUrl = z
     }
   }, "http:// または https:// のURLを入力してください");
 
+export const nullableHttpUrl = httpUrl.transform((value) =>
+  value ? value : null
+);
+
 export const youtubeUrl = httpUrl.refine((value) => {
   if (!value) return true;
   try {
@@ -80,6 +84,8 @@ export const sessionInput = z.object({
   summary: optionalText,
   detailed_summary: optionalText,
   decisions: optionalText,
+  pdf_url: nullableHttpUrl.default(null),
+  show_full_text: z.boolean().default(false),
   content: optionalText,
   ...sessionMetadataInput.shape,
 });

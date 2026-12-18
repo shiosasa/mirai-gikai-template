@@ -1,17 +1,13 @@
 "use client";
 
-import {
-  ArrowLeft,
-  CalendarDays,
-  Link2,
-  MessageSquareText,
-} from "lucide-react";
+import { ArrowLeft, CalendarDays, Link2, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { PhotoBackground } from "@/components/layouts/photo-background";
 import { Button } from "@/components/ui/button";
 import { siteConfig } from "@/config/site.config";
 import { TopicVoicesSection } from "@/features/bills/client/components/articles/topic-voices-section";
+import { getInterviewLPLink } from "@/features/interview-config/shared/utils/interview-links";
 import { NewPostBadge } from "@/features/new-posts/client/components/new-post-provider";
 import type { BillPickupItem } from "../../shared/utils/build-bill-pickup-items";
 import {
@@ -336,24 +332,6 @@ export function BillPickupsView({
                           />
                         </div>
                       )}
-                      {siteConfig.features.aiInterview &&
-                        item.hasInterviewConfig && (
-                          <div className="mt-4">
-                            <Button
-                              asChild
-                              size="sm"
-                              className="gap-1.5 bg-brand text-xs font-bold text-white hover:bg-brand/90"
-                            >
-                              <Link href={`/bills/${item.billId}/interview`}>
-                                <MessageSquareText
-                                  aria-hidden="true"
-                                  className="size-4"
-                                />
-                                {siteConfig.interviewTone.talkButtonLabel}
-                              </Link>
-                            </Button>
-                          </div>
-                        )}
                     </div>
 
                     {item.references.length > 0 && (

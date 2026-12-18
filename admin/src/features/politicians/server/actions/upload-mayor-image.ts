@@ -4,9 +4,12 @@ import { randomUUID } from "node:crypto";
 import { createAdminClient } from "@mirai-gikai/supabase";
 import { requireAdmin } from "@/features/auth/server/lib/auth-server";
 import {
+  imageFileAccept,
   imageFileLimit,
   validateImageFile,
 } from "@/features/content-management/shared/utils/image-file";
+
+const MAYOR_IMAGES_BUCKET = "mayor-images";
 
 export async function uploadMayorImage(input: FormData) {
   await requireAdmin();
@@ -16,16 +19,27 @@ export async function uploadMayorImage(input: FormData) {
       throw new Error("5MB以下の画像ファイルを選んでください");
     const bytes = new Uint8Array(await file.arrayBuffer());
     const extension = validateImageFile(bytes, file.type);
-    const storage = createAdminClient().storage.from("mayor-images");
+    const adminClient = createAdminClient();
+    const storage = adminClient.storage.from(MAYOR_IMAGES_BUCKET);
     const path = `${randomUUID()}.${extension}`;
-    const { error } = await storage.upload(path, bytes, {
+    const uploadOptions = {
       contentType: file.type,
       upsert: false,
-    });
+    };
+    let { error } = await storage.upload(path, bytes, uploadOptions);
     if (error?.message.toLowerCase().includes("bucket not found")) {
-      throw new Error(
-        "顔写真の保存先がありません。Supabaseに市長画像用マイグレーションを適用してください"
-      );
+      const { error: createBucketError } =
+        await adminClient.storage.createBucket(MAYOR_IMAGES_BUCKET, {
+          public: true,
+          fileSizeLimit: imageFileLimit,
+          allowedMimeTypes: imageFileAccept.split(","),
+        });
+      if (createBucketError) {
+        throw new Error(
+          `画像保存用バケットを作成できません: ${createBucketError.message}`
+        );
+      }
+      ({ error } = await storage.upload(path, bytes, uploadOptions));
     }
     if (error)
       throw new Error(`画像をアップロードできません: ${error.message}`);

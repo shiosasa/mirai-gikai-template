@@ -40,7 +40,6 @@ export type BillPickupItem = {
   kind: BillPickupKind;
   updatedAt: string | null;
   status: string | null;
-  hasInterviewConfig?: boolean;
   categories: string[];
   relatedTopicArticleIds: string[];
   relatedTopicTitles: string[];

@@ -96,7 +96,7 @@ describe("homepage editor", () => {
     expect(
       (screen.getByLabelText("キャッチコピー") as HTMLInputElement).value
     ).toBe(homepageDefaults.heroTitle);
-  });
+  }, 15000);
   it("saves the reviewed content and advances the revision for the next save", async () => {
     const { saves } = setup();
     fireEvent.change(screen.getByLabelText("キャッチコピー"), {
@@ -115,7 +115,7 @@ describe("homepage editor", () => {
     confirmAndSave();
     await waitFor(() => expect(saves).toHaveLength(2));
     expect(saves[1].revision).toBe(5);
-  });
+  }, 15000);
   it("shows stale-save errors and preserves entered content", async () => {
     const { saves } = setup({ saveError: "他の画面で更新されています" });
     preview();

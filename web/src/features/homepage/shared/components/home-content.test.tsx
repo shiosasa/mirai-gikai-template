@@ -65,8 +65,8 @@ describe("editable homepage rendering", () => {
         const sessionContent = {
           ...homepageDefaults,
           sessionStatusName: "令和8年第4回定例会",
-          sessionStatusStartDate: "2026-11-30",
-          sessionStatusEndDate: "2026-12-14",
+          sessionStatusStartDate: "2099-11-30",
+          sessionStatusEndDate: "2099-12-14",
         };
         const sessionHtml = renderToStaticMarkup(
           <CurrentCouncilSession

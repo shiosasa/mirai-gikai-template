@@ -1251,7 +1251,9 @@ CREATE TABLE public.meeting_sessions (
     bills jsonb,
     summary text,
     decisions text,
-    detailed_summary text
+    detailed_summary text,
+    pdf_url text,
+    show_full_text boolean DEFAULT false NOT NULL
 );
 
 COMMENT ON COLUMN public.meeting_sessions.attendees IS '出席者情報（chair/vice_chair/members/absent/officials）';

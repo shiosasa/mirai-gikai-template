@@ -42,6 +42,7 @@ export function SessionForm({
           throw new Error("出席者・議案を読み取れませんでした");
         const input = sessionInput.parse({
           ...Object.fromEntries(data),
+          show_full_text: data.get("show_full_text") === "on",
           ...sessionMetadataInput.parse(JSON.parse(rawMetadata)),
         });
         const id = await saveSession(meetingId, session?.id ?? null, input);
@@ -80,13 +81,36 @@ export function SessionForm({
         value={session?.decisions}
         multiline
       />
+      <EditField
+        name="pdf_url"
+        label="公式議事録PDF URL"
+        type="url"
+        value={session?.pdf_url}
+        hint="公開画面でPDFリンクを表示する場合に入力してください（空欄可）。"
+      />
+      <div className="rounded-lg border p-4 space-y-2">
+        <label className="flex items-center gap-2.5 text-sm font-medium cursor-pointer">
+          <input
+            type="checkbox"
+            name="show_full_text"
+            defaultChecked={Boolean(session?.show_full_text)}
+            className="h-4 w-4 rounded border-gray-300"
+          />
+          <span>
+            本文のまるまんま表示（ONで原文全文を表示 / OFFでPDFリンク）
+          </span>
+        </label>
+        <p className="text-xs text-muted-foreground">
+          デフォルト（OFF）では本文全文を公開せず、公式議事録PDFへのリンクを表示します。
+        </p>
+      </div>
       <SessionMetadata initial={metadata.data} />
       <EditField
         name="content"
         label="詳細議事録（原文）"
         value={session?.content}
         multiline
-        hint="原文の意味は変えず、段落などの整形に留めてください。空なら公開画面では更新中と表示されます。"
+        hint="要約・議案詳細・一般質問を作成する際の参照用としても保持されます。本文表示がOFFの場合は公開画面に表示されません。"
       />
     </SaveForm>
   );

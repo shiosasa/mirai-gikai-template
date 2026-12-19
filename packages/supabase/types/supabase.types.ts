@@ -187,10 +187,12 @@ export type Database = {
           date: string | null
           decisions: string | null
           detailed_summary: string | null
-          id: number
-          meeting_id: number | null
-          session_title: string | null
-          summary: string | null
+          id: number;
+          meeting_id: number | null;
+          pdf_url: string | null;
+          session_title: string | null;
+          show_full_text: boolean;
+          summary: string | null;
         }
         Insert: {
           attendees?: Json | null
@@ -200,10 +202,12 @@ export type Database = {
           date?: string | null
           decisions?: string | null
           detailed_summary?: string | null
-          id?: number
-          meeting_id?: number | null
-          session_title?: string | null
-          summary?: string | null
+          id?: number;
+          meeting_id?: number | null;
+          pdf_url?: string | null;
+          session_title?: string | null;
+          show_full_text?: boolean;
+          summary?: string | null;
         }
         Update: {
           attendees?: Json | null
@@ -213,10 +217,12 @@ export type Database = {
           date?: string | null
           decisions?: string | null
           detailed_summary?: string | null
-          id?: number
-          meeting_id?: number | null
-          session_title?: string | null
-          summary?: string | null
+          id?: number;
+          meeting_id?: number | null;
+          pdf_url?: string | null;
+          session_title?: string | null;
+          show_full_text?: boolean;
+          summary?: string | null;
         }
         Relationships: [
           {

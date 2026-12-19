@@ -35,6 +35,10 @@ export async function MayorDetail({
   const former =
     historicalId !== undefined &&
     !personTerms.some((term) => term.ended_on === null);
+  const mayorFallback =
+    !historicalId && mayor
+      ? { isCurrent: true, startDate: mayor.start_date }
+      : undefined;
 
   return (
     <MayorDetailContent
@@ -42,14 +46,14 @@ export async function MayorDetail({
       proposals={
         mayor
           ? proposals.filter((proposal) =>
-              belongsToMayor(proposal.date, mayor.id, terms)
+              belongsToMayor(proposal.date, mayor.id, terms, mayorFallback)
             )
           : []
       }
       conferences={
         mayor
           ? conferences.filter((conference) =>
-              belongsToMayor(conference.held_at, mayor.id, terms)
+              belongsToMayor(conference.held_at, mayor.id, terms, mayorFallback)
             )
           : []
       }

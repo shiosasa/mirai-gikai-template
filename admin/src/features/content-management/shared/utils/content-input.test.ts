@@ -10,6 +10,7 @@ import {
   nonEmptyLines,
   pageHref,
   proposalInput,
+  sessionInput,
   sessionMetadataInput,
   youtubeUrl,
 } from "./content-input";
@@ -75,6 +76,40 @@ describe("管理画面の入力検証", () => {
     expect(
       proposalInput.safeParse({ ...input, mayor_proposal_summary: "" }).success
     ).toBe(true);
+  });
+  it("議事録セッションのPDF URLと本文表示フラグを検証する", () => {
+    const base = {
+      session_title: "第1回定例会（1日目）",
+      date: "2026-03-10",
+      summary: "要約",
+      detailed_summary: "",
+      decisions: "",
+      content: "本文",
+      attendees: null,
+      bills: null,
+    };
+    const defaultParsed = sessionInput.parse({
+      ...base,
+      pdf_url: "",
+    });
+    expect(defaultParsed.pdf_url).toBeNull();
+    expect(defaultParsed.show_full_text).toBe(false);
+
+    const enabledParsed = sessionInput.parse({
+      ...base,
+      pdf_url: "https://example.com/minutes.pdf",
+      show_full_text: true,
+    });
+    expect(enabledParsed.pdf_url).toBe("https://example.com/minutes.pdf");
+    expect(enabledParsed.show_full_text).toBe(true);
+
+    expect(
+      sessionInput.safeParse({
+        ...base,
+        pdf_url: "javascript:alert(1)",
+        show_full_text: false,
+      }).success
+    ).toBe(false);
   });
   it("不正な公開状態・slug・空見出しを拒否する", () => {
     const input = {

@@ -26,7 +26,7 @@ type InitializeInterviewChatResult = {
  * セッション取得/作成、メッセージ履歴取得、最初の質問生成を行う
  */
 export async function initializeInterviewChat(
-  billId: string,
+  billId: string | null,
   interviewConfigId: string,
   deps?: InitializeInterviewChatDeps
 ): Promise<InitializeInterviewChatResult> {

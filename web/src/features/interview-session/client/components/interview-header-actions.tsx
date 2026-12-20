@@ -2,8 +2,11 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { getInterviewLPLink } from "@/features/interview-config/shared/utils/interview-links";
-import { extractBillIdFromPath } from "@/lib/page-layout-utils";
+import { resolveInterviewLinks } from "@/features/interview-config/shared/utils/interview-links";
+import {
+  extractBillIdFromPath,
+  extractElectionSlugFromPath,
+} from "@/lib/page-layout-utils";
 
 export function InterviewHeaderActions() {
   const pathname = usePathname();
@@ -13,12 +16,15 @@ export function InterviewHeaderActions() {
   const handleSaveAndExit = () => {
     const isPreview = pathname.startsWith("/preview");
     const billId = extractBillIdFromPath(pathname);
+    const electionSlug = extractElectionSlugFromPath(pathname);
     const previewToken = isPreview
       ? searchParams.get("token") || undefined
       : undefined;
 
-    if (billId) {
-      router.push(getInterviewLPLink(billId, previewToken));
+    if (electionSlug || billId) {
+      router.push(
+        resolveInterviewLinks({ billId, electionSlug, previewToken }).lpLink
+      );
     } else {
       router.push("/");
     }

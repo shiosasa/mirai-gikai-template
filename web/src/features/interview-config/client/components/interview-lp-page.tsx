@@ -7,15 +7,16 @@ import type { BillWithContent } from "@/features/bills/shared/types";
 import { InterviewStatusBadge } from "@/features/interview-session/client/components/interview-status-badge";
 import type { LatestInterviewSession } from "@/features/interview-session/server/loaders/get-latest-interview-session";
 import type { InterviewConfig } from "../../server/loaders/get-interview-config";
-import {
-  getBillDetailLink,
-  getInterviewDisclosureLink,
-} from "@/features/interview-config/shared/utils/interview-links";
+import { resolveInterviewLinks } from "@/features/interview-config/shared/utils/interview-links";
 import { formatEstimatedDuration } from "@/features/interview-config/shared/utils/format-estimated-duration";
 import { InterviewActionButtons } from "./interview-action-buttons";
 
 interface InterviewLPPageProps {
-  bill: BillWithContent;
+  bill?: BillWithContent | null;
+  election?: {
+    slug: string;
+    title: string;
+  } | null;
   interviewConfig: InterviewConfig;
   sessionInfo: LatestInterviewSession | null;
   previewToken?: string;
@@ -49,8 +50,8 @@ const FEATURES: {
     : []),
 ];
 
-function _InterviewLPHeader({ bill }: { bill: BillWithContent }) {
-  if (!bill.thumbnail_url) {
+function _InterviewLPHeader({ bill }: { bill?: BillWithContent | null }) {
+  if (!bill?.thumbnail_url) {
     return null;
   }
 
@@ -69,20 +70,24 @@ function _InterviewLPHeader({ bill }: { bill: BillWithContent }) {
 }
 
 function _InterviewLPHero({
-  bill,
+  topicTitle,
+  backLink,
   billId,
+  electionSlug,
+  election,
   interviewConfigId,
   sessionInfo,
   previewToken,
 }: {
-  bill: BillWithContent;
-  billId: string;
+  topicTitle: string;
+  backLink: string;
+  billId?: string | null;
+  electionSlug?: string | null;
+  election?: { slug: string; title: string } | null;
   interviewConfigId: string;
   sessionInfo: LatestInterviewSession | null;
   previewToken?: string;
 }) {
-  const billLink = getBillDetailLink(billId, previewToken);
-
   return (
     <div className="flex flex-col items-center gap-6 px-4">
       <div className="flex flex-col items-center gap-3">
@@ -92,12 +97,14 @@ function _InterviewLPHero({
           </span>
         </div>
         <h1 className="text-2xl font-bold text-center leading-[1.5]">
-          議案についてのAIインタビュー
+          {election
+            ? "選挙についてのAIインタビュー"
+            : "議案についてのAIインタビュー"}
         </h1>
-        <Link href={billLink}>
+        <Link href={backLink}>
           <div className="inline-flex items-center justify-center gap-2.5 px-4 py-2 bg-white rounded-xl hover:bg-gray-50 transition-opacity cursor-pointer">
             <span className="text-[15px] font-bold text-black leading-[1.87]">
-              {bill.bill_content?.title ?? bill.name}
+              {topicTitle}
             </span>
           </div>
         </Link>
@@ -125,6 +132,7 @@ function _InterviewLPHero({
       <div className="w-full max-w-[370px] mt-2 flex flex-col gap-3">
         <InterviewActionButtons
           billId={billId}
+          electionSlug={electionSlug}
           interviewConfigId={interviewConfigId}
           sessionInfo={sessionInfo}
           previewToken={previewToken}
@@ -135,16 +143,14 @@ function _InterviewLPHero({
 }
 
 function _InterviewOverviewSection({
-  billId,
-  billName,
-  previewToken,
+  backLink,
+  topicTitle,
+  isElection,
 }: {
-  billId: string;
-  billName: string;
-  previewToken?: string;
+  backLink: string;
+  topicTitle: string;
+  isElection: boolean;
 }) {
-  const billLink = getBillDetailLink(billId, previewToken);
-
   return (
     <div className="w-full max-w-[370px] mx-auto bg-white rounded-2xl p-6 space-y-4">
       <h2 className="text-[22px] font-bold text-black leading-[1.64]">
@@ -152,14 +158,16 @@ function _InterviewOverviewSection({
       </h2>
       <div className="space-y-4 text-[15px] font-normal text-black leading-[1.87]">
         <p>
-          {siteConfig.councilName}で検討されている
+          {isElection
+            ? `${siteConfig.cityName}の`
+            : `${siteConfig.councilName}で検討されている`}
           <Link
-            href={billLink}
+            href={backLink}
             className="text-primary underline underline-offset-2 hover:opacity-70 transition-opacity"
           >
-            {billName}
+            {topicTitle}
           </Link>
-          について、AIがあなたの考えを深堀りするチャット型インタビューです
+          について、AIがあなたの考えをお聞きするチャット型インタビューです
         </p>
         <p>
           皆さんからいただいたインタビュー内容は、{siteConfig.municipalityKind}
@@ -167,12 +175,14 @@ function _InterviewOverviewSection({
         </p>
       </div>
       <div>
-        <Link href={billLink}>
+        <Link href={backLink}>
           <Button
             variant="outline"
             className="w-full border border-black rounded-[100px] h-[48px] px-6 font-bold text-[15px] hover:opacity-90 transition-opacity flex items-center justify-center gap-4"
           >
-            <span>議案詳細はこちら</span>
+            <span>
+              {isElection ? "選挙特設ページはこちら" : "議案詳細はこちら"}
+            </span>
             <ArrowRight className="size-4" />
           </Button>
         </Link>
@@ -260,14 +270,10 @@ function _InterviewNoticeSection() {
 }
 
 function _InterviewDisclosureLink({
-  billId,
-  previewToken,
+  disclosureLink,
 }: {
-  billId: string;
-  previewToken?: string;
+  disclosureLink: string;
 }) {
-  const disclosureLink = getInterviewDisclosureLink(billId, previewToken);
-
   return (
     <div className="w-full max-w-[370px] mx-auto">
       <Link
@@ -282,29 +288,34 @@ function _InterviewDisclosureLink({
 
 function _InterviewFooterActions({
   billId,
+  electionSlug,
+  backLink,
   interviewConfigId,
   sessionInfo,
   previewToken,
 }: {
-  billId: string;
+  billId?: string | null;
+  electionSlug?: string | null;
+  backLink: string;
   interviewConfigId: string;
   sessionInfo: LatestInterviewSession | null;
   previewToken?: string;
 }) {
-  const billLink = getBillDetailLink(billId, previewToken);
-
   return (
     <div className="flex flex-col w-full max-w-[370px] mx-auto space-y-4">
       <InterviewActionButtons
         billId={billId}
+        electionSlug={electionSlug}
         interviewConfigId={interviewConfigId}
         sessionInfo={sessionInfo}
         previewToken={previewToken}
       />
-      <Link href={billLink}>
+      <Link href={backLink}>
         <Button variant="outline" className="w-full">
           <Undo2 className="size-5" />
-          <span>議案詳細に戻る</span>
+          <span>
+            {electionSlug ? "選挙特設ページに戻る" : "議案詳細に戻る"}
+          </span>
         </Button>
       </Link>
     </div>
@@ -313,41 +324,54 @@ function _InterviewFooterActions({
 
 export function InterviewLPPage({
   bill,
+  election,
   interviewConfig,
   sessionInfo,
   previewToken,
 }: InterviewLPPageProps) {
+  const billId = bill?.id ?? null;
+  const electionSlug = election?.slug ?? null;
+  const topicTitle =
+    election?.title ?? bill?.bill_content?.title ?? bill?.name ?? "";
+  const links = resolveInterviewLinks({
+    billId,
+    electionSlug,
+    previewToken,
+  });
+
   return (
     <div
       className={`flex flex-col gap-8 pb-8 bg-mirai-light-gradient ${
-        bill.thumbnail_url ? "" : "pt-8"
+        bill?.thumbnail_url ? "" : "pt-8"
       }`}
     >
       <_InterviewLPHeader bill={bill} />
       <div className="flex flex-col items-center gap-8 px-4">
         <_InterviewLPHero
-          bill={bill}
-          billId={bill.id}
+          topicTitle={topicTitle}
+          backLink={links.backLink}
+          billId={billId}
+          electionSlug={electionSlug}
+          election={election}
           interviewConfigId={interviewConfig.id}
           sessionInfo={sessionInfo}
           previewToken={previewToken}
         />
         <_InterviewOverviewSection
-          billId={bill.id}
-          billName={bill.bill_content?.title ?? bill.name}
-          previewToken={previewToken}
+          backLink={links.backLink}
+          topicTitle={topicTitle}
+          isElection={Boolean(election)}
         />
         <_InterviewDurationSection
           estimatedDuration={interviewConfig.estimated_duration}
         />
         <_InterviewThemesSection themes={interviewConfig.themes} />
         <_InterviewNoticeSection />
-        <_InterviewDisclosureLink
-          billId={bill.id}
-          previewToken={previewToken}
-        />
+        <_InterviewDisclosureLink disclosureLink={links.disclosureLink} />
         <_InterviewFooterActions
-          billId={bill.id}
+          billId={billId}
+          electionSlug={electionSlug}
+          backLink={links.backLink}
           interviewConfigId={interviewConfig.id}
           sessionInfo={sessionInfo}
           previewToken={previewToken}

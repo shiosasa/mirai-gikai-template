@@ -3,7 +3,7 @@ import "server-only";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getBillDetailLink } from "@/features/interview-config/shared/utils/interview-links";
+import { resolveInterviewLinks } from "@/features/interview-config/shared/utils/interview-links";
 import { NewPostBadge } from "@/features/new-posts/client/components/new-post-provider";
 import { ReportContent } from "../../shared/components/report-content";
 import { parseOpinions } from "../../shared/utils/format-utils";
@@ -21,7 +21,15 @@ export async function PublicReportPage({ reportId }: PublicReportPageProps) {
     notFound();
   }
 
-  const billName = data.bill.bill_content?.title || data.bill.name;
+  const topicTitle =
+    data.bill?.bill_content?.title ||
+    data.bill?.name ||
+    data.election_title ||
+    "";
+  const { backLink } = resolveInterviewLinks({
+    billId: data.bill_id,
+    electionSlug: data.election_slug,
+  });
   const opinions = parseOpinions(data.opinions);
   const duration = calculateDuration(
     data.session_started_at,
@@ -31,11 +39,11 @@ export async function PublicReportPage({ reportId }: PublicReportPageProps) {
   return (
     <div className="min-h-dvh bg-mirai-surface">
       {/* 法案サムネイル画像 */}
-      {data.bill.thumbnail_url && (
+      {data.bill?.thumbnail_url && (
         <div className="relative w-full h-[320px]">
           <Image
             src={data.bill.thumbnail_url}
-            alt={billName}
+            alt={topicTitle}
             fill
             className="object-cover"
           />
@@ -49,11 +57,8 @@ export async function PublicReportPage({ reportId }: PublicReportPageProps) {
             <NewPostBadge contentType="interview_report" contentId={reportId} />
             インタビューレポート
           </h1>
-          <Link
-            href={getBillDetailLink(data.bill_id)}
-            className="text-sm text-black underline"
-          >
-            {billName}
+          <Link href={backLink} className="text-sm text-black underline">
+            {topicTitle}
           </Link>
         </div>
       </div>
@@ -63,6 +68,8 @@ export async function PublicReportPage({ reportId }: PublicReportPageProps) {
         <ReportContent
           reportId={reportId}
           billId={data.bill_id}
+          electionSlug={data.election_slug}
+          electionTitle={data.election_title}
           summary={data.summary}
           stance={data.stance}
           role={data.role}

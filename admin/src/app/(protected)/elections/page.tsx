@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getCurrentAdmin } from "@/features/auth/server/lib/auth-server";
 import { ElectionManager } from "@/features/elections/client/components/election-manager";
 import {
+  getElectionInterviewStatusMap,
   listElectionCandidates,
   listElectionSettings,
 } from "@/features/elections/server/repositories/election-repository";
@@ -12,7 +13,10 @@ export default async function ElectionsAdminPage() {
     redirect("/login");
   }
 
-  const settings = await listElectionSettings();
+  const [settings, interviewStatusMap] = await Promise.all([
+    listElectionSettings(),
+    getElectionInterviewStatusMap(),
+  ]);
   const initialCandidates =
     settings.length > 0 ? await listElectionCandidates(settings[0].id) : [];
 
@@ -27,6 +31,7 @@ export default async function ElectionsAdminPage() {
       <ElectionManager
         initialSettings={settings}
         initialCandidates={initialCandidates}
+        initialInterviewStatusMap={interviewStatusMap}
       />
     </div>
   );

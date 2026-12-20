@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_ELECTION_ISSUE_FIELDS } from "./election-constants";
+import {
+  buildElectionInterviewDefaultQuestions,
+  DEFAULT_ELECTION_ISSUE_FIELDS,
+  ELECTION_INTERVIEW_DEFAULT_KNOWLEDGE,
+} from "./election-constants";
 import {
   extractDistinctDistricts,
   filterCandidatesByDistrict,
@@ -126,5 +130,13 @@ describe("election-utils", () => {
         { election_result: "elected" },
       ])
     ).toBe(true);
+  });
+
+  it("builds 4 default election interview questions using the given municipality name", () => {
+    const questions = buildElectionInterviewDefaultQuestions("テスト市");
+    expect(questions).toHaveLength(4);
+    expect(questions[0].question).toContain("テスト市");
+    expect(questions[2].question).toContain("テスト市");
+    expect(ELECTION_INTERVIEW_DEFAULT_KNOWLEDGE).toContain("中立性");
   });
 });

@@ -8,13 +8,14 @@ import { Button } from "@/components/ui/button";
 import { RestartInterviewButton } from "@/features/interview-session/client/components/restart-interview-button";
 import type { LatestInterviewSession } from "@/features/interview-session/server/loaders/get-latest-interview-session";
 import {
-  getInterviewChatLink,
   getInterviewReportCompleteLink,
+  resolveInterviewLinks,
 } from "@/features/interview-config/shared/utils/interview-links";
 import { InterviewConsentModal } from "./interview-consent-modal";
 
 interface InterviewActionButtonsProps {
-  billId: string;
+  billId?: string | null;
+  electionSlug?: string | null;
   interviewConfigId: string;
   sessionInfo: LatestInterviewSession | null;
   previewToken?: string;
@@ -22,6 +23,7 @@ interface InterviewActionButtonsProps {
 
 export function InterviewActionButtons({
   billId,
+  electionSlug,
   interviewConfigId,
   sessionInfo,
   previewToken,
@@ -29,6 +31,11 @@ export function InterviewActionButtons({
   const [showConsentModal, setShowConsentModal] = useState(false);
   const isActive = sessionInfo?.status === "active";
   const isCompleted = sessionInfo?.status === "completed";
+  const { chatLink } = resolveInterviewLinks({
+    billId,
+    electionSlug,
+    previewToken,
+  });
 
   // 完了済みでレポートがある場合
   if (isCompleted && sessionInfo?.reportId) {
@@ -44,6 +51,7 @@ export function InterviewActionButtons({
         <RestartInterviewButton
           sessionId={sessionInfo.id}
           billId={billId}
+          electionSlug={electionSlug}
           previewToken={previewToken}
         />
       </>
@@ -52,8 +60,6 @@ export function InterviewActionButtons({
 
   // 進行中の場合は直接遷移
   if (isActive) {
-    const chatLink = getInterviewChatLink(billId, previewToken);
-
     return (
       <>
         <Link href={chatLink}>
@@ -72,6 +78,7 @@ export function InterviewActionButtons({
         <RestartInterviewButton
           sessionId={sessionInfo.id}
           billId={billId}
+          electionSlug={electionSlug}
           previewToken={previewToken}
         />
       </>
@@ -100,6 +107,7 @@ export function InterviewActionButtons({
         open={showConsentModal}
         onOpenChange={setShowConsentModal}
         billId={billId}
+        electionSlug={electionSlug}
         interviewConfigId={interviewConfigId}
         previewToken={previewToken}
       />

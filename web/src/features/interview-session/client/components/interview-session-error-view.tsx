@@ -3,10 +3,11 @@
 import { AlertCircle, ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { getInterviewLPLink } from "@/features/interview-config/shared/utils/interview-links";
+import { resolveInterviewLinks } from "@/features/interview-config/shared/utils/interview-links";
 
 interface InterviewSessionErrorViewProps {
-  billId: string;
+  billId?: string | null;
+  electionSlug?: string | null;
   previewToken?: string;
   message?: string;
 }
@@ -16,10 +17,15 @@ interface InterviewSessionErrorViewProps {
  */
 export function InterviewSessionErrorView({
   billId,
+  electionSlug,
   previewToken,
   message = "インタビューの開始または再開中に問題が発生しました。一度インタビューのトップ画面に戻ってから、再度お試しください。",
 }: InterviewSessionErrorViewProps) {
-  const lpLink = getInterviewLPLink(billId, previewToken);
+  const { lpLink } = resolveInterviewLinks({
+    billId,
+    electionSlug,
+    previewToken,
+  });
 
   return (
     <div className="flex flex-col items-center justify-center min-h-[60vh] gap-6 px-4">

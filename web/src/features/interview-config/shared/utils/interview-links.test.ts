@@ -1,70 +1,51 @@
 import { describe, expect, it } from "vitest";
-
 import {
-  getBillDetailLink,
-  getInterviewChatLink,
-  getInterviewChatLogLink,
-  getInterviewLPLink,
-  getInterviewReportCompleteLink,
-  getPublicReportLink,
+  getElectionInterviewChatLink,
+  getElectionInterviewDisclosureLink,
+  getElectionInterviewLPLink,
+  getElectionSpecialLink,
+  resolveInterviewLinks,
 } from "./interview-links";
 
-describe("getBillDetailLink", () => {
-  it("returns bill detail path without preview token", () => {
-    expect(getBillDetailLink("bill-123")).toBe("/bills/bill-123");
-  });
-
-  it("returns preview path with token when provided", () => {
-    expect(getBillDetailLink("bill-123", "tok-abc")).toBe(
-      "/preview/bills/bill-123?token=tok-abc"
+describe("election interview links", () => {
+  it("builds election special and interview routes", () => {
+    expect(getElectionSpecialLink("mayor-2026")).toBe("/elections/mayor-2026");
+    expect(getElectionInterviewLPLink("mayor-2026")).toBe(
+      "/elections/mayor-2026/interview"
     );
-  });
-});
-
-describe("getInterviewLPLink", () => {
-  it("returns interview LP path without preview token", () => {
-    expect(getInterviewLPLink("bill-123")).toBe("/bills/bill-123/interview");
-  });
-
-  it("returns preview interview LP path with token", () => {
-    expect(getInterviewLPLink("bill-123", "tok-abc")).toBe(
-      "/preview/bills/bill-123/interview?token=tok-abc"
+    expect(getElectionInterviewDisclosureLink("mayor-2026")).toBe(
+      "/elections/mayor-2026/interview/disclosure"
     );
-  });
-});
-
-describe("getInterviewChatLink", () => {
-  it("returns interview chat path without preview token", () => {
-    expect(getInterviewChatLink("bill-123")).toBe(
-      "/bills/bill-123/interview/chat"
+    expect(getElectionInterviewChatLink("mayor-2026")).toBe(
+      "/elections/mayor-2026/interview/chat"
     );
   });
 
-  it("returns preview interview chat path with token", () => {
-    expect(getInterviewChatLink("bill-123", "tok-abc")).toBe(
-      "/preview/bills/bill-123/interview/chat?token=tok-abc"
-    );
+  it("resolves election links when electionSlug is provided", () => {
+    expect(
+      resolveInterviewLinks({
+        billId: null,
+        electionSlug: "mayor-2026",
+      })
+    ).toEqual({
+      backLink: "/elections/mayor-2026",
+      lpLink: "/elections/mayor-2026/interview",
+      disclosureLink: "/elections/mayor-2026/interview/disclosure",
+      chatLink: "/elections/mayor-2026/interview/chat",
+    });
   });
-});
 
-describe("getInterviewReportCompleteLink", () => {
-  it("returns report complete path", () => {
-    expect(getInterviewReportCompleteLink("report-456")).toBe(
-      "/report/report-456/complete"
-    );
-  });
-});
-
-describe("getPublicReportLink", () => {
-  it("returns public report path", () => {
-    expect(getPublicReportLink("report-456")).toBe("/report/report-456");
-  });
-});
-
-describe("getInterviewChatLogLink", () => {
-  it("returns chat log path", () => {
-    expect(getInterviewChatLogLink("report-456")).toBe(
-      "/report/report-456/chat-log"
-    );
+  it("resolves bill links with previewToken when electionSlug is absent", () => {
+    expect(
+      resolveInterviewLinks({
+        billId: "bill-1",
+        previewToken: "tok",
+      })
+    ).toEqual({
+      backLink: "/preview/bills/bill-1?token=tok",
+      lpLink: "/preview/bills/bill-1/interview?token=tok",
+      disclosureLink: "/preview/bills/bill-1/interview/disclosure?token=tok",
+      chatLink: "/preview/bills/bill-1/interview/chat?token=tok",
+    });
   });
 });

@@ -1,23 +1,26 @@
 import "server-only";
 
 import type { BillWithContent } from "@/features/bills/shared/types";
+import { buildSummarySystemPrompt } from "@/features/interview-session/shared/utils/build-summary-system-prompt";
 import { buildBulkModeSystemPrompt } from "@/features/interview-session/shared/utils/interview-logic/bulk-mode";
 import { buildLoopModeSystemPrompt } from "@/features/interview-session/shared/utils/interview-logic/loop-mode";
-import { buildSummarySystemPrompt } from "@/features/interview-session/shared/utils/build-summary-system-prompt";
 import type { InterviewConfig } from "./get-interview-config";
 import { getInterviewQuestions } from "./get-interview-questions";
 
 export interface DisclosureData {
-  billId: string;
+  billId: string | null;
   billName: string;
+  electionSlug?: string | null;
+  electionTitle?: string | null;
   interviewConfig: InterviewConfig;
   systemPrompt: string;
   summaryPrompt: string;
 }
 
 export async function loadDisclosureData(
-  bill: BillWithContent,
-  interviewConfig: NonNullable<InterviewConfig>
+  bill: BillWithContent | null,
+  interviewConfig: NonNullable<InterviewConfig>,
+  election?: { slug: string; title: string } | null
 ): Promise<DisclosureData> {
   const questions = await getInterviewQuestions(interviewConfig.id);
 
@@ -41,8 +44,10 @@ export async function loadDisclosureData(
   });
 
   return {
-    billId: bill.id,
-    billName: bill.name,
+    billId: bill?.id ?? null,
+    billName: bill?.name ?? election?.title ?? interviewConfig.name,
+    electionSlug: election?.slug ?? null,
+    electionTitle: election?.title ?? null,
     interviewConfig,
     systemPrompt,
     summaryPrompt,

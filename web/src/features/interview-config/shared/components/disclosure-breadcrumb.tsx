@@ -1,24 +1,29 @@
 import { Breadcrumb } from "@/components/ui/breadcrumb";
-import {
-  getBillDetailLink,
-  getInterviewLPLink,
-} from "../utils/interview-links";
+import { resolveInterviewLinks } from "../utils/interview-links";
 
 interface DisclosureBreadcrumbProps {
-  billId: string;
+  billId?: string | null;
+  electionSlug?: string | null;
+  electionTitle?: string | null;
   previewToken?: string;
 }
 
 export function DisclosureBreadcrumb({
   billId,
+  electionSlug,
+  electionTitle,
   previewToken,
 }: DisclosureBreadcrumbProps) {
+  const links = resolveInterviewLinks({ billId, electionSlug, previewToken });
   const items = [
     { label: "TOP", href: "/" },
-    { label: "法案詳細", href: getBillDetailLink(billId, previewToken) },
+    {
+      label: electionSlug ? (electionTitle ?? "選挙特設ページ") : "法案詳細",
+      href: links.backLink,
+    },
     {
       label: "AIインタビュー",
-      href: getInterviewLPLink(billId, previewToken),
+      href: links.lpLink,
     },
     { label: "情報開示" },
   ];

@@ -26,11 +26,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ElectionSpecialPage({ params }: Props) {
   const { slug } = await params;
-  const { setting, candidates } = await getElectionDetailBySlug(slug);
+  const { setting, candidates, hasPublicInterview, voices } =
+    await getElectionDetailBySlug(slug);
 
   if (!setting) {
     notFound();
   }
 
-  return <ElectionSpecialView setting={setting} candidates={candidates} />;
+  return (
+    <ElectionSpecialView
+      setting={setting}
+      candidates={candidates}
+      hasPublicInterview={hasPublicInterview}
+      voices={voices}
+    />
+  );
 }

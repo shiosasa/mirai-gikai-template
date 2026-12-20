@@ -81,4 +81,31 @@ describe("ElectionSpecialView", () => {
     expect(html).toContain("立候補予定者一覧");
     expect(html).not.toContain("落選");
   });
+
+  it("renders integrated AI interview banner and up to 3 voices initially with expand button", () => {
+    const voices = [1, 2, 3, 4].map((idx) => ({
+      reportId: `voice-${idx}`,
+      municipalityConnectionLabel: "市内在住",
+      stance: "neutral" as const,
+      roleLabel: `市民${idx}`,
+      summary: `市民の声テキスト${idx}`,
+    }));
+
+    const html = renderToStaticMarkup(
+      <ElectionSpecialView
+        setting={baseSetting}
+        candidates={[baseCandidate]}
+        hasPublicInterview
+        voices={voices}
+      />
+    );
+
+    expect(html).toContain("匿名AIインタビュー");
+    expect(html).toContain('href="/elections/city-council-2026/interview"');
+    expect(html).toContain("みんなの生の声（4件）");
+    expect(html).toContain("市民の声テキスト1");
+    expect(html).toContain("市民の声テキスト3");
+    expect(html).not.toContain("市民の声テキスト4");
+    expect(html).toContain("続きを見る（残り1件）");
+  });
 });

@@ -1,5 +1,9 @@
 import "server-only";
 import {
+  buildElectionInterviewDefaultQuestions,
+  ELECTION_INTERVIEW_DEFAULT_KNOWLEDGE,
+} from "@mirai-gikai/shared/elections/election-constants";
+import {
   type ElectionCandidateRecord,
   type ElectionSettingRecord,
   normalizeCandidateStatus,
@@ -223,5 +227,248 @@ export async function toggleElectionCandidatePublished(
     .eq("id", id);
   if (error) {
     throw new Error(`公開状態の切り替えに失敗しました: ${error.message}`);
+  }
+}
+
+export async function getElectionInterviewStatusMap(): Promise<
+  Record<string, "public" | "closed">
+> {
+  const { data, error } = await createAdminClient()
+    .from("interview_configs")
+    .select("election_id, status")
+    .not("election_id", "is", null);
+
+  if (error || !data) {
+    return {};
+  }
+
+  const map: Record<string, "public" | "closed"> = {};
+  for (const row of data) {
+    if (row.election_id) {
+      map[row.election_id] = row.status === "public" ? "public" : "closed";
+    }
+  }
+  return map;
+}
+
+export async function upsertElectionInterviewStatus(params: {
+  electionId: string;
+  electionTitle: string;
+  status: "public" | "closed";
+  cityName: string;
+}): Promise<"public" | "closed"> {
+  const db = createAdminClient();
+  const { data: existing, error: fetchError } = await db
+    .from("interview_configs")
+    .select("id")
+    .eq("election_id", params.electionId)
+    .maybeSingle();
+
+  if (fetchError) {
+    throw new Error(
+      `インタビュー設定の取得に失敗しました: ${fetchError.message}`
+    );
+  }
+
+  if (existing) {
+    const { error: updateError } = await db
+      .from("interview_configs")
+      .update({ status: params.status })
+      .eq("id", existing.id);
+
+    if (updateError) {
+      throw new Error(
+        `インタビュー公開状態の更新に失敗しました: ${updateError.message}`
+      );
+    }
+    return params.status;
+  }
+
+  const { data: created, error: insertError } = await db
+    .from("interview_configs")
+    .insert({
+      bill_id: null,
+      election_id: params.electionId,
+      name: `${params.electionTitle} 匿名AIインタビュー`,
+      mode: "bulk",
+      status: params.status,
+      estimated_duration: 5,
+      knowledge_source: ELECTION_INTERVIEW_DEFAULT_KNOWLEDGE,
+      themes: ["選挙・投票への思い", "まちに期待すること"],
+    })
+    .select("id")
+    .single();
+
+  if (insertError || !created) {
+    throw new Error(
+      `インタビュー設定の作成に失敗しました: ${insertError?.message ?? "unknown error"}`
+    );
+  }
+
+  const defaultQuestions = buildElectionInterviewDefaultQuestions(
+    params.cityName
+  );
+  const { error: qError } = await db.from("interview_questions").insert(
+    defaultQuestions.map((q) => ({
+      interview_config_id: created.id,
+      question_order: q.question_order,
+      question: q.question,
+      follow_up_guide: q.follow_up_guide,
+      quick_replies: q.quick_replies,
+    }))
+  );
+
+  if (qError) {
+    throw new Error(`初期質問の作成に失敗しました: ${qError.message}`);
+  }
+
+  return params.status;
+}
+
+export async function findElectionSettingBySlug(
+  slug: string
+): Promise<ElectionSettingRecord | null> {
+  const { data, error } = await createAdminClient()
+    .from("election_settings")
+    .select("*")
+    .eq("slug", slug)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`選挙設定の取得に失敗しました: ${error.message}`);
+  }
+  return data
+    ? mapSettingRow(data as unknown as Record<string, unknown>)
+    : null;
+}
+
+export interface ElectionInterviewReportMessage {
+  id: string;
+  role: string;
+  content: string;
+  created_at: string;
+}
+
+export interface ElectionInterviewReportItem {
+  id: string;
+  interview_session_id: string;
+  summary: string | null;
+  stance: string | null;
+  role_title: string | null;
+  municipality_connection: string | null;
+  is_public_by_user: boolean;
+  is_public_by_admin: boolean;
+  topic_voice_featured_at: string | null;
+  created_at: string;
+  nickname: string | null;
+  started_at: string;
+  completed_at: string | null;
+  messages: ElectionInterviewReportMessage[];
+}
+
+export async function listElectionInterviewReports(
+  electionId: string
+): Promise<ElectionInterviewReportItem[]> {
+  const db = createAdminClient();
+  const { data, error } = await db
+    .from("interview_report")
+    .select(
+      "id, interview_session_id, summary, stance, role_title, municipality_connection, is_public_by_user, is_public_by_admin, topic_voice_featured_at, created_at, interview_sessions!inner(id, nickname, started_at, completed_at, interview_configs!inner(election_id))"
+    )
+    .eq("interview_sessions.interview_configs.election_id", electionId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    throw new Error(
+      `インタビューレポートの取得に失敗しました: ${error.message}`
+    );
+  }
+
+  const reports = data ?? [];
+  if (reports.length === 0) {
+    return [];
+  }
+
+  const sessionIds = reports.map((r) => r.interview_session_id);
+  const { data: msgRows, error: msgError } = await db
+    .from("interview_messages")
+    .select("id, interview_session_id, role, content, created_at")
+    .in("interview_session_id", sessionIds)
+    .order("created_at", { ascending: true });
+
+  if (msgError) {
+    throw new Error(`会話ログの取得に失敗しました: ${msgError.message}`);
+  }
+
+  const messagesBySession = new Map<string, ElectionInterviewReportMessage[]>();
+  for (const msg of msgRows ?? []) {
+    const list = messagesBySession.get(msg.interview_session_id) ?? [];
+    list.push({
+      id: msg.id,
+      role: msg.role,
+      content: msg.content,
+      created_at: msg.created_at,
+    });
+    messagesBySession.set(msg.interview_session_id, list);
+  }
+
+  return reports.map((row) => {
+    const session = row.interview_sessions as unknown as {
+      id: string;
+      nickname: string | null;
+      started_at: string;
+      completed_at: string | null;
+    };
+    return {
+      id: row.id,
+      interview_session_id: row.interview_session_id,
+      summary: row.summary,
+      stance: row.stance,
+      role_title: row.role_title,
+      municipality_connection: row.municipality_connection,
+      is_public_by_user: row.is_public_by_user,
+      is_public_by_admin: row.is_public_by_admin,
+      topic_voice_featured_at: row.topic_voice_featured_at,
+      created_at: row.created_at,
+      nickname: session.nickname,
+      started_at: session.started_at,
+      completed_at: session.completed_at,
+      messages: messagesBySession.get(row.interview_session_id) ?? [],
+    };
+  });
+}
+
+export async function updateElectionReportAdminVisibility(
+  reportId: string,
+  isPublicByAdmin: boolean
+): Promise<void> {
+  const { error } = await createAdminClient()
+    .from("interview_report")
+    .update({ is_public_by_admin: isPublicByAdmin })
+    .eq("id", reportId);
+
+  if (error) {
+    throw new Error(`公開設定の更新に失敗しました: ${error.message}`);
+  }
+}
+
+export async function updateElectionReportFeaturedVoice(
+  reportId: string,
+  featured: boolean
+): Promise<void> {
+  const { error } = await createAdminClient()
+    .from("interview_report")
+    .update(
+      featured
+        ? {
+            topic_voice_featured_at: new Date().toISOString(),
+            is_public_by_admin: true,
+          }
+        : { topic_voice_featured_at: null }
+    )
+    .eq("id", reportId);
+
+  if (error) {
+    throw new Error(`生の声の掲載設定更新に失敗しました: ${error.message}`);
   }
 }

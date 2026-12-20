@@ -4,18 +4,20 @@ import { RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { getInterviewChatLink } from "@/features/interview-config/shared/utils/interview-links";
+import { resolveInterviewLinks } from "@/features/interview-config/shared/utils/interview-links";
 import { archiveInterviewSession } from "../../server/actions/archive-interview-session";
 
 interface RestartInterviewButtonProps {
   sessionId: string;
-  billId: string;
+  billId?: string | null;
+  electionSlug?: string | null;
   previewToken?: string;
 }
 
 export function RestartInterviewButton({
   sessionId,
   billId,
+  electionSlug,
   previewToken,
 }: RestartInterviewButtonProps) {
   const router = useRouter();
@@ -33,7 +35,11 @@ export function RestartInterviewButton({
       if (result.success) {
         // アーカイブ成功後、チャットページに遷移（新しいセッションが作成される）
         // 遷移完了までローディングを維持するため、成功時は setIsLoading(false) を呼ばない
-        const chatLink = getInterviewChatLink(billId, previewToken);
+        const { chatLink } = resolveInterviewLinks({
+          billId,
+          electionSlug,
+          previewToken,
+        });
         router.push(chatLink);
       } else {
         console.error("Failed to archive session:", result.error);

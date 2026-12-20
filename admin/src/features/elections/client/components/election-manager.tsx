@@ -27,12 +27,14 @@ import {
 import {
   Eye,
   EyeOff,
+  MessageSquareText,
   Pencil,
   Plus,
   Sparkles,
   Trash2,
   Upload,
 } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -43,11 +45,13 @@ import {
   saveElectionCandidateAction,
   saveElectionSettingAction,
   toggleElectionCandidatePublishAction,
+  toggleElectionInterviewStatusAction,
 } from "../../server/actions/election-actions";
 
 type Props = {
   initialSettings: ElectionSettingRecord[];
   initialCandidates: ElectionCandidateRecord[];
+  initialInterviewStatusMap?: Record<string, "public" | "closed">;
 };
 
 type CandidateTab = "basic" | "social" | "ai" | "direct";
@@ -205,9 +209,17 @@ function toCandidateForm(
   };
 }
 
-export function ElectionManager({ initialSettings, initialCandidates }: Props) {
+export function ElectionManager({
+  initialSettings,
+  initialCandidates,
+  initialInterviewStatusMap = {},
+}: Props) {
   const [settings, setSettings] =
     useState<ElectionSettingRecord[]>(initialSettings);
+  const [interviewStatusMap, setInterviewStatusMap] = useState<
+    Record<string, "public" | "closed">
+  >(initialInterviewStatusMap);
+  const [isTogglingInterview, setIsTogglingInterview] = useState(false);
   const [selectedElectionId, setSelectedElectionId] = useState<string>(
     initialSettings[0]?.id ?? ""
   );
@@ -708,6 +720,91 @@ export function ElectionManager({ initialSettings, initialCandidates }: Props) {
           </Button>
         </div>
       </form>
+
+      {/* 匿名AIインタビュー（みんなの生の声）管理カード */}
+      {selectedSetting && (
+        <section className="rounded-xl border bg-white p-6 flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2">
+              <MessageSquareText
+                aria-hidden="true"
+                className="size-5 text-primary"
+              />
+              <h2 className="text-lg font-bold">
+                匿名AIインタビュー（みんなの生の声）
+              </h2>
+              <span
+                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                  interviewStatusMap[selectedSetting.id] === "public"
+                    ? "bg-primary/15 text-primary"
+                    : "bg-gray-100 text-gray-600"
+                }`}
+              >
+                {interviewStatusMap[selectedSetting.id] === "public"
+                  ? "公開中"
+                  : "非公開"}
+              </span>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              公開にすると特設ページ上に匿名AIインタビュー導線が表示され、承認済みの「みんなの生の声」を掲載できます（初回オン時は一括回答モード・初期4問を自動作成します）。
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant={
+                interviewStatusMap[selectedSetting.id] === "public"
+                  ? "outline"
+                  : "default"
+              }
+              disabled={isTogglingInterview}
+              onClick={async () => {
+                const nextStatus =
+                  interviewStatusMap[selectedSetting.id] === "public"
+                    ? "closed"
+                    : "public";
+                setIsTogglingInterview(true);
+                try {
+                  const updated = await toggleElectionInterviewStatusAction(
+                    selectedSetting.id,
+                    selectedSetting.title,
+                    nextStatus
+                  );
+                  setInterviewStatusMap((prev) => ({
+                    ...prev,
+                    [selectedSetting.id]: updated,
+                  }));
+                  toast.success(
+                    updated === "public"
+                      ? "匿名AIインタビューを公開しました"
+                      : "匿名AIインタビューを非公開にしました"
+                  );
+                } catch (err) {
+                  toast.error(
+                    err instanceof Error
+                      ? err.message
+                      : "公開状態の切り替えに失敗しました"
+                  );
+                } finally {
+                  setIsTogglingInterview(false);
+                }
+              }}
+            >
+              {isTogglingInterview
+                ? "更新中..."
+                : interviewStatusMap[selectedSetting.id] === "public"
+                  ? "インタビューを非公開にする"
+                  : "インタビューを公開する"}
+            </Button>
+            <Button asChild variant="outline">
+              <Link href={`/election/${selectedSetting.slug}/reports`}>
+                みんなの生の声を管理
+              </Link>
+            </Button>
+          </div>
+        </section>
+      )}
 
       {/* 候補者一覧 */}
       {selectedSetting && (

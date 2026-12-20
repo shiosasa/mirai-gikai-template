@@ -21,8 +21,10 @@ import {
   ArrowRight,
   CalendarDays,
   ChevronDown,
+  ChevronUp,
   ExternalLink,
   FileText,
+  MessageSquareQuote,
   Scale,
   Users,
 } from "lucide-react";
@@ -31,19 +33,30 @@ import { useState } from "react";
 import { Container } from "@/components/layouts/container";
 import { Button } from "@/components/ui/button";
 import { siteConfig } from "@/config/site.config";
+import type { TopicVoice } from "@/features/bills/shared/types";
+
+const INITIAL_VOICE_LIMIT = 3;
 
 type Props = {
   setting: ElectionSettingRecord;
   candidates: ElectionCandidateRecord[];
+  hasPublicInterview?: boolean;
+  voices?: TopicVoice[];
 };
 
 function getSocialLabel(type: ElectionSocialType, label?: string): string {
   return label?.trim() || ELECTION_SOCIAL_LABELS[type];
 }
 
-export function ElectionSpecialView({ setting, candidates }: Props) {
+export function ElectionSpecialView({
+  setting,
+  candidates,
+  hasPublicInterview = false,
+  voices = [],
+}: Props) {
   const [selectedDistrict, setSelectedDistrict] = useState<string>("all");
   const [openIssues, setOpenIssues] = useState<Record<string, boolean>>({});
+  const [showAllVoices, setShowAllVoices] = useState(false);
 
   if (!setting.is_published) {
     return (
@@ -441,6 +454,110 @@ export function ElectionSpecialView({ setting, candidates }: Props) {
               );
             })}
           </div>
+        </section>
+      )}
+
+      {/* 匿名AIインタビュー＋みんなの生の声（一体カード） */}
+      {(hasPublicInterview || voices.length > 0) && (
+        <section className="rounded-2xl border border-mirai-border bg-white overflow-hidden">
+          {hasPublicInterview && (
+            <div className="bg-mirai-surface-warm p-6 sm:p-8 space-y-4">
+              <div className="space-y-2">
+                <span className="inline-flex items-center rounded-full bg-primary/15 px-3 py-1 text-xs font-bold text-primary-accent">
+                  匿名AIインタビュー
+                </span>
+                <h2 className="text-lg sm:text-xl font-bold text-mirai-text">
+                  匿名AIインタビュー：選挙や{siteConfig.municipalityKind}
+                  政への声を聞かせてください
+                </h2>
+                <p className="text-sm leading-relaxed text-mirai-text-secondary">
+                  登録不要・約3〜5分のチャット形式で、投票への思いやまちに期待することを気軽にお話しいただけます。
+                </p>
+              </div>
+              <div>
+                <Button asChild className="rounded-full">
+                  <Link href={`/elections/${setting.slug}/interview`}>
+                    <span>AIインタビューに答える</span>
+                    <ArrowRight aria-hidden="true" className="size-4" />
+                  </Link>
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {voices.length > 0 && (
+            <div
+              className={`p-6 sm:p-8 space-y-4 ${
+                hasPublicInterview ? "border-t border-mirai-border" : ""
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <MessageSquareQuote
+                  aria-hidden="true"
+                  className="size-5 text-primary-accent"
+                />
+                <h3 className="text-base sm:text-lg font-bold text-mirai-text">
+                  みんなの生の声（{voices.length}件）
+                </h3>
+              </div>
+
+              <div className="space-y-3">
+                {(showAllVoices
+                  ? voices
+                  : voices.slice(0, INITIAL_VOICE_LIMIT)
+                ).map((voice) => {
+                  const meta = [
+                    voice.roleLabel?.trim(),
+                    voice.municipalityConnectionLabel?.trim(),
+                  ]
+                    .filter(Boolean)
+                    .join(" / ");
+                  return (
+                    <Link
+                      key={voice.reportId}
+                      href={`/report/${voice.reportId}`}
+                      className="block rounded-xl border border-mirai-border bg-mirai-surface p-4 space-y-1.5 hover:border-primary-accent transition-colors"
+                    >
+                      {meta && (
+                        <div className="text-xs font-semibold text-primary-accent">
+                          {meta}
+                        </div>
+                      )}
+                      <p className="text-sm leading-relaxed text-mirai-text line-clamp-3">
+                        {voice.summary}
+                      </p>
+                    </Link>
+                  );
+                })}
+              </div>
+
+              {voices.length > INITIAL_VOICE_LIMIT && (
+                <div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowAllVoices((prev) => !prev)}
+                  >
+                    {showAllVoices ? (
+                      <>
+                        <span>閉じる</span>
+                        <ChevronUp aria-hidden="true" className="size-4" />
+                      </>
+                    ) : (
+                      <>
+                        <span>
+                          続きを見る（残り
+                          {voices.length - INITIAL_VOICE_LIMIT}件）
+                        </span>
+                        <ChevronDown aria-hidden="true" className="size-4" />
+                      </>
+                    )}
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
         </section>
       )}
 

@@ -7,8 +7,10 @@ import { DisclosureBreadcrumb } from "../../shared/components/disclosure-breadcr
 import type { InterviewConfig } from "../loaders/get-interview-config";
 
 interface InterviewDisclosurePageProps {
-  billId: string;
+  billId: string | null;
   billName: string;
+  electionSlug?: string | null;
+  electionTitle?: string | null;
   interviewConfig: InterviewConfig;
   systemPrompt: string;
   summaryPrompt: string;
@@ -154,16 +156,28 @@ function DynamicDisclosureSection({
 
 export function InterviewDisclosurePage({
   billId,
+  electionSlug,
+  electionTitle,
   previewToken,
   ...props
 }: InterviewDisclosurePageProps) {
   return (
     <div className="flex flex-col gap-8 pb-8 bg-mirai-light-gradient">
       <div className="flex flex-col gap-8 px-4 pt-12 max-w-[600px] mx-auto w-full">
-        <DisclosureBreadcrumb billId={billId} previewToken={previewToken} />
+        <DisclosureBreadcrumb
+          billId={billId}
+          electionSlug={electionSlug}
+          electionTitle={electionTitle}
+          previewToken={previewToken}
+        />
         <StaticDisclosureSection />
         <DynamicDisclosureSection {...props} />
-        <DisclosureBreadcrumb billId={billId} previewToken={previewToken} />
+        <DisclosureBreadcrumb
+          billId={billId}
+          electionSlug={electionSlug}
+          electionTitle={electionTitle}
+          previewToken={previewToken}
+        />
       </div>
     </div>
   );

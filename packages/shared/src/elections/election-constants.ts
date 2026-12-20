@@ -101,3 +101,60 @@ export const DEFAULT_ELECTION_POLICY_NOTE = [
   "3. 候補者の並び順は五十音順（ふりがな昇順）で統一し、カード規格を揃えて掲載しています。",
   "4. 未公表・未確認の項目については推測で補わず「未公表」等と明記しています。内容の訂正・回答送付のご希望は運営窓口までご連絡ください。",
 ].join("\n");
+
+export const ELECTION_INTERVIEW_DEFAULT_KNOWLEDGE = [
+  "【選挙匿名AIインタビュー 中立性・聴き取りルール】",
+  "1. 特定の候補者・政党・政治団体を推奨・支持・批判することは禁止します。",
+  "2. 回答者が有権者（投票対象地域の住民）でない場合や、他地域の方・若年層であっても、意見・声として歓迎し丁寧に聴き取ります。",
+  "3. 投票に行かない予定・迷っている理由についても、否定や説教をせずフラットに背景を聴き取ります。",
+  "4. 1問ごとの深掘りは最小限に留め、4〜5往復で簡潔にインタビューを完了してください。",
+].join("\n");
+
+export type ElectionInterviewDefaultQuestion = {
+  question_order: number;
+  question: string;
+  follow_up_guide: string | null;
+  quick_replies: string[] | null;
+};
+
+export function buildElectionInterviewDefaultQuestions(
+  municipalityName: string
+): ElectionInterviewDefaultQuestion[] {
+  return [
+    {
+      question_order: 1,
+      question: `あなたは今回の${municipalityName}の選挙の有権者（投票対象地域の住民）ですか？`,
+      follow_up_guide: null,
+      quick_replies: [
+        "有権者です",
+        "地域の住民ではないが関心がある",
+        "まだ選挙権がない",
+      ],
+    },
+    {
+      question_order: 2,
+      question:
+        "今回の選挙で投票に行く予定はありますか？よろしければその理由（行く・迷っている・行かない理由）も教えてください。",
+      follow_up_guide: null,
+      quick_replies: [
+        "期日前投票に行く予定",
+        "当日に投票する予定",
+        "迷っている",
+        "行かない予定",
+      ],
+    },
+    {
+      question_order: 3,
+      question: `これから${municipalityName}がどんな街・自治体になってほしいですか？暮らしの中で感じている課題や願いを教えてください。`,
+      follow_up_guide: null,
+      quick_replies: null,
+    },
+    {
+      question_order: 4,
+      question:
+        "投票先を選ぶうえで重視する視点や、候補者・議会・地域への自由なメッセージがあればお聞かせください。",
+      follow_up_guide: null,
+      quick_replies: null,
+    },
+  ];
+}

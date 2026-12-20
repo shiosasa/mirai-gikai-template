@@ -15,6 +15,8 @@ import {
   sortCandidatesByKana,
 } from "@mirai-gikai/shared/elections/election-utils";
 import { createAdminClient } from "@mirai-gikai/supabase";
+import type { TopicVoice } from "@/features/bills/shared/types";
+import { groupTopicVoicesByBillId } from "@/features/bills/shared/utils/group-topic-voices";
 
 function isMissingTableError(error: { code?: string | null }): boolean {
   return error.code === "42P01" || error.code === "PGRST205";
@@ -101,6 +103,8 @@ export async function findTopElectionBanner(): Promise<ElectionSettingRecord | n
 export async function findElectionBySlug(slug: string): Promise<{
   setting: ElectionSettingRecord | null;
   candidates: ElectionCandidateRecord[];
+  hasPublicInterview: boolean;
+  voices: TopicVoice[];
 }> {
   const db = createAdminClient();
   const { data: settingRow, error: settingError } = await db
@@ -111,38 +115,100 @@ export async function findElectionBySlug(slug: string): Promise<{
 
   if (settingError) {
     if (isMissingTableError(settingError)) {
-      return { setting: null, candidates: [] };
+      return {
+        setting: null,
+        candidates: [],
+        hasPublicInterview: false,
+        voices: [],
+      };
     }
     throw new Error(`選挙設定を取得できませんでした: ${settingError.message}`);
   }
   if (!settingRow) {
-    return { setting: null, candidates: [] };
+    return {
+      setting: null,
+      candidates: [],
+      hasPublicInterview: false,
+      voices: [],
+    };
   }
 
   const setting = mapSetting(settingRow as unknown as Record<string, unknown>);
   if (!setting.is_published) {
-    return { setting, candidates: [] };
+    return {
+      setting,
+      candidates: [],
+      hasPublicInterview: false,
+      voices: [],
+    };
   }
 
-  const { data: candidateRows, error: candidateError } = await db
-    .from("election_candidates")
-    .select("*")
-    .eq("election_id", setting.id)
-    .eq("is_published", true);
+  const [candidatesResult, interviewConfigResult, voicesResult] =
+    await Promise.all([
+      db
+        .from("election_candidates")
+        .select("*")
+        .eq("election_id", setting.id)
+        .eq("is_published", true),
+      db
+        .from("interview_configs")
+        .select("id")
+        .eq("election_id", setting.id)
+        .eq("status", "public")
+        .maybeSingle(),
+      db
+        .from("interview_report")
+        .select(
+          "id, stance, role, role_title, municipality_connection, summary, topic_voice_featured_at, interview_sessions!inner(interview_configs!inner(election_id))"
+        )
+        .not("topic_voice_featured_at", "is", null)
+        .eq("is_public_by_admin", true)
+        .eq("is_public_by_user", true)
+        .eq("interview_sessions.interview_configs.election_id", setting.id)
+        .order("topic_voice_featured_at", { ascending: false }),
+    ]);
 
-  if (candidateError) {
+  if (candidatesResult.error) {
     throw new Error(
-      `候補者一覧を取得できませんでした: ${candidateError.message}`
+      `候補者一覧を取得できませんでした: ${candidatesResult.error.message}`
     );
   }
+
+  const voices: TopicVoice[] =
+    voicesResult.error || !voicesResult.data
+      ? []
+      : (groupTopicVoicesByBillId(
+          voicesResult.data.flatMap((report) => {
+            if (!report.topic_voice_featured_at) {
+              return [];
+            }
+            return [
+              {
+                id: report.id,
+                billId: setting.id,
+                stance: report.stance,
+                role: report.role,
+                roleTitle: report.role_title,
+                municipalityConnection: report.municipality_connection,
+                summary: report.summary,
+                featuredAt: report.topic_voice_featured_at,
+              },
+            ];
+          }),
+          Number.POSITIVE_INFINITY
+        ).get(setting.id) ?? []);
 
   return {
     setting,
     candidates: sortCandidatesByKana(
-      (candidateRows ?? []).map((row) =>
+      (candidatesResult.data ?? []).map((row) =>
         mapCandidate(row as unknown as Record<string, unknown>)
       )
     ),
+    hasPublicInterview: Boolean(
+      !interviewConfigResult.error && interviewConfigResult.data
+    ),
+    voices,
   };
 }
 

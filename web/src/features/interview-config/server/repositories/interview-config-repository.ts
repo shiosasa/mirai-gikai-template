@@ -34,6 +34,55 @@ export async function findLatestInterviewConfigByBillId(billId: string) {
 }
 
 /**
+ * election_idから公開ステータスのインタビュー設定を取得
+ */
+export async function findPublicInterviewConfigByElectionId(
+  electionId: string
+) {
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("interview_configs")
+    .select("*")
+    .eq("election_id", electionId)
+    .eq("status", "public")
+    .single();
+
+  return { data, error };
+}
+
+/**
+ * election_idから最新のインタビュー設定を取得（ステータス問わず）
+ */
+export async function findLatestInterviewConfigByElectionId(
+  electionId: string
+) {
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("interview_configs")
+    .select("*")
+    .eq("election_id", electionId)
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .single();
+
+  return { data, error };
+}
+
+/**
+ * idからインタビュー設定を取得
+ */
+export async function findInterviewConfigById(interviewConfigId: string) {
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("interview_configs")
+    .select("*")
+    .eq("id", interviewConfigId)
+    .single();
+
+  return { data, error };
+}
+
+/**
  * interview_config_idからインタビュー質問一覧を取得（question_order昇順）
  */
 export async function findInterviewQuestionsByConfigId(

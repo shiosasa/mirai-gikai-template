@@ -10,7 +10,8 @@ export async function POST(req: Request) {
 
     let body: {
       messages?: Array<{ role: string; content: string }>;
-      billId?: string;
+      billId?: string | null;
+      interviewConfigId?: string;
       currentStage?: "chat" | "summary" | "summary_complete";
       isRetry?: boolean;
     };
@@ -23,7 +24,13 @@ export async function POST(req: Request) {
       });
     }
 
-    const { messages = [], billId, currentStage = "chat", isRetry } = body;
+    const {
+      messages = [],
+      billId,
+      interviewConfigId,
+      currentStage = "chat",
+      isRetry,
+    } = body;
 
     const {
       data: { user },
@@ -39,10 +46,10 @@ export async function POST(req: Request) {
       );
     }
 
-    if (!billId) {
+    if (!billId && !interviewConfigId) {
       return new Response(
         JSON.stringify({
-          error: "billId is required",
+          error: "billId or interviewConfigId is required",
         }),
         { status: 400, headers: { "Content-Type": "application/json" } }
       );
@@ -51,6 +58,7 @@ export async function POST(req: Request) {
     return await handleInterviewChatRequest({
       messages,
       billId,
+      interviewConfigId,
       currentStage,
       isRetry,
     });

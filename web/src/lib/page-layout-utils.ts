@@ -18,14 +18,20 @@ export function isMainPage(pathname: string): boolean {
 
 /** インタビューチャットページかどうかを判定 */
 export function isInterviewPage(pathname: string): boolean {
-  // /bills/[id]/interview/chat
-  return /\/bills\/[^/]+\/interview\/chat$/.test(pathname);
+  // /bills/[id]/interview/chat または /elections/[slug]/interview/chat
+  return (
+    /\/bills\/[^/]+\/interview\/chat$/.test(pathname) ||
+    /\/elections\/[^/]+\/interview\/chat$/.test(pathname)
+  );
 }
 
 /** インタビューセクション（LP・チャット含む）かどうかを判定 */
 export function isInterviewSection(pathname: string): boolean {
-  // /bills/[id]/interview 以下すべて
-  return /\/bills\/[^/]+\/interview(\/|$)/.test(pathname);
+  // /bills/[id]/interview または /elections/[slug]/interview 以下すべて
+  return (
+    /\/bills\/[^/]+\/interview(\/|$)/.test(pathname) ||
+    /\/elections\/[^/]+\/interview(\/|$)/.test(pathname)
+  );
 }
 
 export function shouldShowDifficultySelector(pathname: string): boolean {
@@ -39,5 +45,11 @@ export function shouldShowDifficultySelector(pathname: string): boolean {
 /** インタビューページからbillIdを抽出 */
 export function extractBillIdFromPath(pathname: string): string | null {
   const match = pathname.match(/\/bills\/([^/]+)/);
+  return match ? match[1] : null;
+}
+
+/** 選挙インタビューページからslugを抽出 */
+export function extractElectionSlugFromPath(pathname: string): string | null {
+  const match = pathname.match(/\/elections\/([^/]+)\/interview/);
   return match ? match[1] : null;
 }

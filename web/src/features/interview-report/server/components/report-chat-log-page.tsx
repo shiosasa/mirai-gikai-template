@@ -3,7 +3,7 @@ import "server-only";
 import { Bot, UserRound } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getBillDetailLink } from "@/features/interview-config/shared/utils/interview-links";
+import { resolveInterviewLinks } from "@/features/interview-config/shared/utils/interview-links";
 import { ReactionButtons } from "@/features/report-reaction/client/components/reaction-buttons";
 import { getReportReactions } from "@/features/report-reaction/server/loaders/get-report-reactions";
 import { BackToBillButton } from "../../shared/components/back-to-bill-button";
@@ -28,7 +28,12 @@ export async function ReportChatLogPage({ reportId }: ReportChatLogPageProps) {
   }
 
   const { report, messages, bill } = data;
-  const billName = bill.bill_content?.title || bill.name;
+  const topicTitle =
+    bill?.bill_content?.title || bill?.name || report.election_title || "";
+  const { backLink } = resolveInterviewLinks({
+    billId: report.bill_id,
+    electionSlug: report.election_slug,
+  });
   const characterCount = countCharacters(messages);
   const opinions = parseOpinions(report.opinions);
   const reactionData = await getReportReactions(reportId);
@@ -43,12 +48,9 @@ export async function ReportChatLogPage({ reportId }: ReportChatLogPageProps) {
             インタビューレポート
           </h1>
 
-          {/* Bill Name */}
-          <Link
-            href={getBillDetailLink(report.bill_id)}
-            className="text-sm text-black underline mt-2"
-          >
-            {billName}
+          {/* Topic Name */}
+          <Link href={backLink} className="text-sm text-black underline mt-2">
+            {topicTitle}
           </Link>
 
           {/* Stance and Meta Info */}
@@ -90,12 +92,17 @@ export async function ReportChatLogPage({ reportId }: ReportChatLogPageProps) {
           {/* Back to Report / Bill Buttons */}
           <div className="flex flex-col gap-3">
             <BackToReportButton reportId={reportId} />
-            <BackToBillButton billId={report.bill_id} />
+            <BackToBillButton
+              billId={report.bill_id}
+              electionSlug={report.election_slug}
+            />
           </div>
 
           {/* Breadcrumb Navigation */}
           <ReportBreadcrumb
             billId={report.bill_id}
+            electionSlug={report.election_slug}
+            electionTitle={report.election_title}
             reportId={reportId}
             additionalItems={[{ label: "すべての会話ログ" }]}
           />

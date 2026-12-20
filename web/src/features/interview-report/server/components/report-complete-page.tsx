@@ -39,16 +39,19 @@ export async function ReportCompletePage({
 
   // 議案とメッセージ・有識者登録状況を並列取得
   const [bill, messages, isExpertRegistered] = await Promise.all([
-    getBillById(billId),
+    billId ? getBillById(billId) : Promise.resolve(null),
     getInterviewMessages(report.interview_session_id),
     isExpertRole && authResult.authenticated
       ? getExpertRegistrationStatus(authResult.userId)
       : Promise.resolve(false),
   ]);
 
-  if (!bill) {
+  if (billId && !bill) {
     notFound();
   }
+
+  const topicTitle =
+    bill?.bill_content?.title || bill?.name || report.election_title || "";
 
   const opinions = parseOpinions(report.opinions);
   const duration = calculateDuration(
@@ -60,11 +63,11 @@ export async function ReportCompletePage({
   return (
     <div className="min-h-dvh bg-mirai-surface">
       {/* 議案サムネイル画像 */}
-      {bill.thumbnail_url && (
+      {bill?.thumbnail_url && (
         <div className="relative w-full h-[320px]">
           <Image
             src={bill.thumbnail_url}
-            alt={bill.bill_content?.title || bill.name}
+            alt={topicTitle}
             fill
             className="object-cover"
           />
@@ -89,11 +92,9 @@ export async function ReportCompletePage({
             ご協力ありがとうございました
           </h1>
 
-          {/* 議案名 */}
+          {/* 議案名・選挙タイトル */}
           <div className="bg-mirai-surface-grouped rounded-xl px-4 py-2">
-            <p className="text-sm text-gray-800">
-              {bill.bill_content?.title || bill.name}
-            </p>
+            <p className="text-sm text-gray-800">{topicTitle}</p>
           </div>
 
           {/* 活用メッセージ */}
@@ -122,6 +123,8 @@ export async function ReportCompletePage({
           <ReportContent
             reportId={reportId}
             billId={billId}
+            electionSlug={report.election_slug}
+            electionTitle={report.election_title}
             summary={report.summary}
             stance={report.stance}
             role={report.role}

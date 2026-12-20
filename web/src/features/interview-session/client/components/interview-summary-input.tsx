@@ -4,14 +4,15 @@ import Link from "next/link";
 import { useState } from "react";
 import type { PromptInputMessage } from "@/components/ai-elements/prompt-input";
 import { Button } from "@/components/ui/button";
-import { getBillDetailLink } from "@/features/interview-config/shared/utils/interview-links";
+import { resolveInterviewLinks } from "@/features/interview-config/shared/utils/interview-links";
 import { InterviewPublicConsentModal } from "@/features/interview-report/client/components/interview-public-consent-modal";
 import { useInterviewCompletion } from "../hooks/use-interview-completion";
 import { InterviewChatInput } from "./interview-chat-input";
 
 interface InterviewSummaryInputProps {
   sessionId: string;
-  billId: string;
+  billId?: string | null;
+  electionSlug?: string | null;
   hasReport: boolean;
   previewToken?: string;
   input: string;
@@ -24,6 +25,7 @@ interface InterviewSummaryInputProps {
 export function InterviewSummaryInput({
   sessionId,
   billId,
+  electionSlug,
   hasReport,
   previewToken,
   input,
@@ -50,7 +52,12 @@ export function InterviewSummaryInput({
             </Button>
           ) : (
             <Button variant="outline" asChild>
-              <Link href={getBillDetailLink(billId, previewToken)}>
+              <Link
+                href={
+                  resolveInterviewLinks({ billId, electionSlug, previewToken })
+                    .backLink
+                }
+              >
                 インタビューを終了する
               </Link>
             </Button>

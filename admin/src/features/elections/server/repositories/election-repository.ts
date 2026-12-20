@@ -1,0 +1,227 @@
+import "server-only";
+import {
+  type ElectionCandidateRecord,
+  type ElectionSettingRecord,
+  normalizeCandidateStatus,
+  normalizeContactStatus,
+  normalizeElectionResult,
+  normalizeIssueFields,
+  normalizePressSources,
+  normalizeSocialLinks,
+  normalizeSourceCategory,
+  normalizeStringRecord,
+  normalizeVoteCount,
+  sortCandidatesByKana,
+} from "@mirai-gikai/shared/elections/election-utils";
+import { createAdminClient } from "@mirai-gikai/supabase";
+import type { z } from "zod";
+import type {
+  electionCandidateInputSchema,
+  electionSettingInputSchema,
+} from "../../shared/schemas";
+
+function mapSettingRow(row: Record<string, unknown>): ElectionSettingRecord {
+  return {
+    id: String(row.id),
+    slug: String(row.slug),
+    title: String(row.title),
+    is_published: Boolean(row.is_published),
+    show_on_top: Boolean(row.show_on_top),
+    notice_date: (row.notice_date as string | null) ?? null,
+    early_voting_start: (row.early_voting_start as string | null) ?? null,
+    early_voting_end: (row.early_voting_end as string | null) ?? null,
+    voting_date: (row.voting_date as string | null) ?? null,
+    policy_note: String(row.policy_note ?? ""),
+    issue_fields: normalizeIssueFields(row.issue_fields),
+    created_at: String(row.created_at),
+    updated_at: String(row.updated_at),
+  };
+}
+
+function mapCandidateRow(
+  row: Record<string, unknown>
+): ElectionCandidateRecord {
+  return {
+    id: String(row.id),
+    election_id: String(row.election_id),
+    election_slug: String(row.election_slug),
+    district: (row.district as string | null) ?? null,
+    name: String(row.name),
+    kana: String(row.kana ?? ""),
+    age: typeof row.age === "number" ? row.age : null,
+    status: normalizeCandidateStatus(row.status),
+    party_support: String(row.party_support ?? ""),
+    profile_summary: String(row.profile_summary ?? ""),
+    policy_tags: Array.isArray(row.policy_tags)
+      ? row.policy_tags.filter((t): t is string => typeof t === "string")
+      : [],
+    avatar_url: (row.avatar_url as string | null) ?? null,
+    social_links: normalizeSocialLinks(row.social_links),
+    source_category: normalizeSourceCategory(row.source_category),
+    gazette_url: (row.gazette_url as string | null) ?? null,
+    gazette_published_at: (row.gazette_published_at as string | null) ?? null,
+    press_summary: String(row.press_summary ?? ""),
+    press_sources: normalizePressSources(row.press_sources),
+    is_ai_summarized: Boolean(row.is_ai_summarized),
+    issue_answers: normalizeStringRecord(row.issue_answers),
+    contact_status: normalizeContactStatus(row.contact_status),
+    direct_headline: String(row.direct_headline ?? ""),
+    direct_answers: normalizeStringRecord(row.direct_answers),
+    answered_at: (row.answered_at as string | null) ?? null,
+    official_url: (row.official_url as string | null) ?? null,
+    sns_url: (row.sns_url as string | null) ?? null,
+    source_note: (row.source_note as string | null) ?? null,
+    election_result: normalizeElectionResult(row.election_result),
+    vote_count: normalizeVoteCount(row.vote_count),
+    is_published: Boolean(row.is_published),
+    created_at: String(row.created_at),
+    updated_at: String(row.updated_at),
+  };
+}
+
+export async function listElectionSettings(): Promise<ElectionSettingRecord[]> {
+  const { data, error } = await createAdminClient()
+    .from("election_settings")
+    .select("*")
+    .order("created_at", { ascending: false });
+  if (error) {
+    throw new Error(`選挙設定を取得できませんでした: ${error.message}`);
+  }
+  return (data ?? []).map((row) =>
+    mapSettingRow(row as unknown as Record<string, unknown>)
+  );
+}
+
+export async function upsertElectionSetting(
+  input: z.infer<typeof electionSettingInputSchema>
+): Promise<ElectionSettingRecord> {
+  const db = createAdminClient();
+  const payload = {
+    slug: input.slug,
+    title: input.title,
+    is_published: input.is_published,
+    show_on_top: input.show_on_top,
+    notice_date: input.notice_date ?? null,
+    early_voting_start: input.early_voting_start ?? null,
+    early_voting_end: input.early_voting_end ?? null,
+    voting_date: input.voting_date ?? null,
+    policy_note: input.policy_note,
+    issue_fields: input.issue_fields,
+    updated_at: new Date().toISOString(),
+  };
+
+  const query = input.id
+    ? db
+        .from("election_settings")
+        .update(payload)
+        .eq("id", input.id)
+        .select("*")
+        .single()
+    : db.from("election_settings").insert(payload).select("*").single();
+
+  const { data, error } = await query;
+  if (error || !data) {
+    throw new Error(
+      `選挙設定の保存に失敗しました: ${error?.message ?? "unknown error"}`
+    );
+  }
+  return mapSettingRow(data as unknown as Record<string, unknown>);
+}
+
+export async function listElectionCandidates(
+  electionId: string
+): Promise<ElectionCandidateRecord[]> {
+  const { data, error } = await createAdminClient()
+    .from("election_candidates")
+    .select("*")
+    .eq("election_id", electionId);
+  if (error) {
+    throw new Error(`候補者一覧を取得できませんでした: ${error.message}`);
+  }
+  return sortCandidatesByKana(
+    (data ?? []).map((row) =>
+      mapCandidateRow(row as unknown as Record<string, unknown>)
+    )
+  );
+}
+
+export async function upsertElectionCandidate(
+  input: z.infer<typeof electionCandidateInputSchema>
+): Promise<ElectionCandidateRecord> {
+  const db = createAdminClient();
+  const payload = {
+    election_id: input.election_id,
+    election_slug: input.election_slug,
+    district: input.district ?? null,
+    name: input.name,
+    kana: input.kana,
+    age: input.age ?? null,
+    status: input.status,
+    party_support: input.party_support,
+    profile_summary: input.profile_summary,
+    policy_tags: input.policy_tags,
+    avatar_url: input.avatar_url ?? null,
+    social_links: input.social_links,
+    source_category: input.source_category,
+    gazette_url: input.gazette_url ?? null,
+    gazette_published_at: input.gazette_published_at ?? null,
+    press_summary: input.press_summary,
+    press_sources: input.press_sources,
+    is_ai_summarized: input.is_ai_summarized,
+    issue_answers: input.issue_answers,
+    contact_status: input.contact_status,
+    direct_headline: input.direct_headline,
+    direct_answers: input.direct_answers,
+    answered_at: input.answered_at ?? null,
+    official_url: input.official_url ?? null,
+    sns_url: input.sns_url ?? null,
+    source_note: input.source_note ?? null,
+    election_result: input.election_result,
+    vote_count: input.vote_count ?? null,
+    is_published: input.is_published,
+    updated_at: new Date().toISOString(),
+  };
+
+  const query = input.id
+    ? db
+        .from("election_candidates")
+        .update(payload)
+        .eq("id", input.id)
+        .select("*")
+        .single()
+    : db.from("election_candidates").insert(payload).select("*").single();
+
+  const { data, error } = await query;
+  if (error || !data) {
+    throw new Error(
+      `候補者情報の保存に失敗しました: ${error?.message ?? "unknown error"}`
+    );
+  }
+  return mapCandidateRow(data as unknown as Record<string, unknown>);
+}
+
+export async function deleteElectionCandidate(id: string): Promise<void> {
+  const { error } = await createAdminClient()
+    .from("election_candidates")
+    .delete()
+    .eq("id", id);
+  if (error) {
+    throw new Error(`候補者の削除に失敗しました: ${error.message}`);
+  }
+}
+
+export async function toggleElectionCandidatePublished(
+  id: string,
+  isPublished: boolean
+): Promise<void> {
+  const { error } = await createAdminClient()
+    .from("election_candidates")
+    .update({
+      is_published: isPublished,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", id);
+  if (error) {
+    throw new Error(`公開状態の切り替えに失敗しました: ${error.message}`);
+  }
+}

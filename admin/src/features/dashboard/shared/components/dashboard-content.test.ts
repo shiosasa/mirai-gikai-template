@@ -54,6 +54,7 @@ describe("管理画面の導線", () => {
       "/politician-speeches",
       "/information",
       "/topic-voices",
+      "/elections",
     ]);
     expect(screen.getByText(/下書き状態がありません/)).toBeTruthy();
   });

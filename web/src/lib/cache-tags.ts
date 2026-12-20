@@ -10,6 +10,7 @@ export const CACHE_TAGS = {
   INTERVIEW_CONFIGS: "interview-configs",
   PUBLIC_INTERVIEW_REPORTS: "public-interview-reports",
   POLITICIANS: "politicians",
+  ELECTIONS: "elections",
 } as const;
 
 export type CacheTag = (typeof CACHE_TAGS)[keyof typeof CACHE_TAGS];

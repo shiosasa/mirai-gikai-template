@@ -798,8 +798,13 @@ export function ElectionManager({
                   : "インタビューを公開する"}
             </Button>
             <Button asChild variant="outline">
+              <Link href={`/election/${selectedSetting.slug}/interview/edit`}>
+                質問・インタビュー内容を編集 →
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
               <Link href={`/election/${selectedSetting.slug}/reports`}>
-                みんなの生の声を管理
+                「みんなの生の声」・回答レポート管理 →
               </Link>
             </Button>
           </div>

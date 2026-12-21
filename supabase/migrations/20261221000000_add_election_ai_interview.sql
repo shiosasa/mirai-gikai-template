@@ -39,6 +39,7 @@ begin
         name,
         mode,
         status,
+        estimated_duration,
         knowledge_source
       )
       values (
@@ -47,6 +48,7 @@ begin
         v_election.title || ' 匿名AIインタビュー',
         'bulk',
         'closed',
+        5,
         v_knowledge
       )
       returning id into v_config_id;

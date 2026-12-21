@@ -49,7 +49,7 @@ import {
 import { generateDefaultConfigName } from "../../shared/utils/default-config-name";
 
 interface InterviewConfigFormProps {
-  billId: string;
+  billId?: string | null;
   config: InterviewConfig | null;
   aiGeneratedThemes?: string[] | null;
   onAiThemesApplied?: () => void;
@@ -121,12 +121,19 @@ export function InterviewConfigForm({
   const handleSubmit = async (data: InterviewConfigInput) => {
     setIsSubmitting(true);
     try {
-      const result = isNew
-        ? await createInterviewConfig(billId, data)
-        : await updateInterviewConfig(config.id, data);
+      let result: { success: boolean; data?: { id: string }; error?: string };
+      if (isNew) {
+        if (!billId) {
+          toast.error("議案IDが指定されていません");
+          return;
+        }
+        result = await createInterviewConfig(billId, data);
+      } else {
+        result = await updateInterviewConfig(config.id, data);
+      }
 
       if (result.success) {
-        if (isNew) {
+        if (isNew && result.data) {
           // 新規作成時: 質問があればコールバックで保存してから遷移
           if (onConfigCreated) {
             await onConfigCreated(result.data.id);
@@ -173,6 +180,10 @@ export function InterviewConfigForm({
       }
 
       // 2. プレビューURL生成
+      if (!billId) {
+        toast.error("プレビューは議案インタビューでのみ利用できます");
+        return;
+      }
       const result = await generateInterviewPreviewUrl(billId);
 
       if (result.success && result.url) {
@@ -190,7 +201,7 @@ export function InterviewConfigForm({
 
   return (
     <div className="space-y-4">
-      {config && (
+      {config && billId && (
         <div className="flex justify-end">
           <Button
             type="button"

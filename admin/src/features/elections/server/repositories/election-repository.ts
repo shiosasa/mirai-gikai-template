@@ -342,6 +342,57 @@ export async function findElectionSettingBySlug(
     : null;
 }
 
+export async function ensureElectionInterviewConfig(params: {
+  electionId: string;
+  electionTitle: string;
+  cityName: string;
+}) {
+  const db = createAdminClient();
+  let { data: config, error: fetchError } = await db
+    .from("interview_configs")
+    .select("*")
+    .eq("election_id", params.electionId)
+    .maybeSingle();
+
+  if (fetchError) {
+    throw new Error(
+      `インタビュー設定の取得に失敗しました: ${fetchError.message}`
+    );
+  }
+
+  if (!config) {
+    await upsertElectionInterviewStatus({
+      electionId: params.electionId,
+      electionTitle: params.electionTitle,
+      status: "closed",
+      cityName: params.cityName,
+    });
+    const refetch = await db
+      .from("interview_configs")
+      .select("*")
+      .eq("election_id", params.electionId)
+      .single();
+    if (refetch.error || !refetch.data) {
+      throw new Error(
+        `インタビュー設定の初期化に失敗しました: ${refetch.error?.message ?? "unknown error"}`
+      );
+    }
+    config = refetch.data;
+  }
+
+  const { data: questions, error: qError } = await db
+    .from("interview_questions")
+    .select("*")
+    .eq("interview_config_id", config.id)
+    .order("question_order", { ascending: true });
+
+  if (qError) {
+    throw new Error(`質問一覧の取得に失敗しました: ${qError.message}`);
+  }
+
+  return { config, questions: questions ?? [] };
+}
+
 export interface ElectionInterviewReportMessage {
   id: string;
   role: string;

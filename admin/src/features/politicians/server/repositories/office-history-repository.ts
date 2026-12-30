@@ -1,8 +1,9 @@
 import "server-only";
 import { createAdminClient } from "@mirai-gikai/supabase";
-import type {
-  OfficeChangeInput,
-  OfficePerson,
+import {
+  type OfficeChangeInput,
+  type OfficePerson,
+  resolveOfficeTermOwnerFilter,
 } from "../../shared/utils/office-change";
 
 export async function loadOfficeHistory() {
@@ -69,28 +70,34 @@ async function reopenLatestEndedTerm(
   role: "mayor" | "councillor",
   personId: string
 ) {
-  const { data: openTerms, error: openError } = await db
+  const owner = resolveOfficeTermOwnerFilter(role, personId);
+  const openQuery = db
     .from("office_terms")
     .select("id")
     .eq("role", role)
-    .eq("person_id", personId)
     .is("ended_on", null)
     .limit(1);
+  const { data: openTerms, error: openError } =
+    owner.column === "mayor_id"
+      ? await openQuery.eq("mayor_id", owner.value)
+      : await openQuery.eq("politician_id", owner.value);
   if (openError) {
     throw new Error(`任期履歴の確認に失敗しました: ${openError.message}`);
   }
   if (openTerms.length > 0) return;
 
-  const { data: latestEnded, error: endedError } = await db
+  const endedQuery = db
     .from("office_terms")
     .select("id")
     .eq("role", role)
-    .eq("person_id", personId)
     .not("ended_on", "is", null)
     .order("ended_on", { ascending: false })
     .order("id", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+    .limit(1);
+  const { data: latestEnded, error: endedError } =
+    owner.column === "mayor_id"
+      ? await endedQuery.eq("mayor_id", owner.value).maybeSingle()
+      : await endedQuery.eq("politician_id", owner.value).maybeSingle();
   if (endedError) {
     throw new Error(`終了済み任期の取得に失敗しました: ${endedError.message}`);
   }

@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { officeChangeSchema } from "./office-change";
+import {
+  officeChangeSchema,
+  resolveOfficeTermOwnerFilter,
+} from "./office-change";
 
 const input = {
   role: "mayor",
@@ -88,5 +91,24 @@ describe("office changes", () => {
     expect(
       officeChangeSchema.safeParse({ ...input, action: "begin" }).success
     ).toBe(false);
+  });
+
+  it("resolves office_terms owner column and value by role", () => {
+    expect(resolveOfficeTermOwnerFilter("mayor", "12")).toEqual({
+      column: "mayor_id",
+      value: 12,
+    });
+    expect(
+      resolveOfficeTermOwnerFilter(
+        "councillor",
+        "11111111-1111-4111-8111-111111111111"
+      )
+    ).toEqual({
+      column: "politician_id",
+      value: "11111111-1111-4111-8111-111111111111",
+    });
+    expect(() => resolveOfficeTermOwnerFilter("mayor", "0")).toThrow();
+    expect(() => resolveOfficeTermOwnerFilter("mayor", "abc")).toThrow();
+    expect(() => resolveOfficeTermOwnerFilter("councillor", " ")).toThrow();
   });
 });

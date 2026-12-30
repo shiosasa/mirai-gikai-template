@@ -109,3 +109,27 @@ export type OfficePerson = {
   startDate?: string | null;
   termNumber?: number | null;
 };
+
+export type OfficeTermOwnerFilter =
+  | { column: "mayor_id"; value: number }
+  | { column: "politician_id"; value: string };
+
+/**
+ * office_terms テーブルで対象人物を絞り込むためのカラム名と値を解決する
+ */
+export function resolveOfficeTermOwnerFilter(
+  role: "mayor" | "councillor",
+  personId: string
+): OfficeTermOwnerFilter {
+  if (role === "mayor") {
+    const mayorId = Number(personId);
+    if (!Number.isSafeInteger(mayorId) || mayorId <= 0) {
+      throw new Error("首長IDが不正です");
+    }
+    return { column: "mayor_id", value: mayorId };
+  }
+  if (!personId.trim()) {
+    throw new Error("議員IDが不正です");
+  }
+  return { column: "politician_id", value: personId };
+}
